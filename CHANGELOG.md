@@ -10,6 +10,24 @@ entrega del día).
 
 ---
 
+## 2026.12.14.1 — Correo diario de inventario valorizado de res y cerdo
+
+- Nuevo job en la API (`src/informes/correo-inventario.js`): cada día, a la
+  hora configurada (por defecto 06:30, hora de Colombia), envía por correo las
+  existencias de res (códigos 2xxx y R1xxx) y de cerdo (1xxx) de las bodegas de
+  Agrocarnes, valorizadas al costo promedio, con subtotal por grupo y total.
+  Pedido por Jonatan Botero para recibir el inventario todos los días.
+- Solo lectura: no mueve inventario ni contabilidad.
+- Configuración en `.env`: `INVENTARIO_CORREO_PARA`, `INVENTARIO_CORREO_HORA`,
+  `SMTP_*` (ver docs/07). Sin ellas el job queda apagado.
+- Un envío por día (tabla `envio_reporte`); reintentos ante fallas; envío al
+  arrancar si el servidor estuvo apagado a la hora del envío (hasta las 20:00).
+- Script `scripts/enviar-inventario.js` para probar (`--ver` solo muestra).
+- Dependencia nueva: `nodemailer`.
+- Migración: `020_envio_reporte.sql`.
+
+---
+
 ## 2026.11.23.1 — Ajuste de inventario (cuadre / toma física)
 
 - Nuevo módulo **Ajuste inv.** (solo administrador): se escoge la bodega, se

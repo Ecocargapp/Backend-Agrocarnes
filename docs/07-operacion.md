@@ -56,6 +56,39 @@ Para reconstruir el servidor completo desde cero: crear una instancia Ubuntu
 con node, pm2, PostgreSQL, nginx y certbot; correr el script de despliegue;
 restaurar el último respaldo; apuntar el DNS.
 
+## Correo diario de inventario valorizado (res y cerdo)
+
+La API envía cada día un correo con las existencias de res y de cerdo de las
+bodegas de Agrocarnes, valorizadas al costo promedio (producto, cantidad,
+costo promedio, valor, subtotal por grupo y total). Res = códigos 2xxx y
+R1xxx; cerdo = códigos 1xxx. Solo lee existencias.
+
+Se activa con estas líneas en `/var/www/agrocarnes-backend/.env`:
+
+```bash
+INVENTARIO_CORREO_PARA=correo@destino.com      # varios: separados por coma
+INVENTARIO_CORREO_HORA=06:30                   # hora de Colombia
+SMTP_USER=cuenta-que-envia@gmail.com
+SMTP_PASS=contraseña-de-aplicación-de-esa-cuenta
+```
+
+Con Gmail, `SMTP_PASS` es una **contraseña de aplicación** de la cuenta que
+envía (Cuenta de Google › Seguridad › Verificación en dos pasos ›
+Contraseñas de aplicaciones), no la clave normal. Otro proveedor: cambiar
+`SMTP_HOST` y `SMTP_PORT`. Sin `INVENTARIO_CORREO_PARA`, `SMTP_USER` o
+`SMTP_PASS` el job queda apagado (`INVENTARIO_CORREO_JOB=off` también lo
+apaga).
+
+Después de editar `.env`: `pm2 restart agrocarnes-api --update-env`. El
+registro muestra `Correo diario de inventario: activo, 06:30 …`.
+
+- Prueba inmediata: `node scripts/enviar-inventario.js` (envía ya) o
+  `node scripts/enviar-inventario.js --ver` (solo muestra el informe).
+- El job revisa cada 5 minutos; si el servidor estaba apagado a la hora de
+  envío, el correo sale al arrancar, hasta las 20:00. Cada envío queda en la
+  tabla `envio_reporte`, así un reinicio no lo duplica. Si el envío falla, se
+  reintenta hasta 6 veces ese día y el error queda en `pm2 logs agrocarnes-api`.
+
 ## Monitoreo y registros
 
 | Qué | Comando |

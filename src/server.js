@@ -5,6 +5,7 @@ import cors from 'cors';
 import { requireAuth, requireRole } from './middleware/auth.js';
 import { iniciarJobDian } from './dian/cliente.js';
 import { iniciarJobNotasCredito } from './dian/notas.js';
+import { iniciarJobCorreoInventario } from './informes/correo-inventario.js';
 import { router as authRouter } from './routes/auth.js';
 import { router as empresasRouter } from './routes/empresas.js';
 import { router as productosRouter } from './routes/productos.js';
@@ -74,4 +75,5 @@ app.listen(port, () => {
     iniciarJobDian();
     iniciarJobNotasCredito();
   }
+  if (process.env.INVENTARIO_CORREO_JOB !== 'off') iniciarJobCorreoInventario();
 });

@@ -155,6 +155,12 @@ sobre la misma factura. Si `reingresa_inventario`, genera un movimiento
 `devolucion_venta` (razones 1,3-6) o `anulacion_venta` (razón 2) por ítem, al
 costo con el que salió originalmente la venta.
 
+### envio_reporte
+Registro de informes enviados por correo: uno por informe y día (`reporte`,
+`fecha` en hora de Colombia, `destinatario`, `enviado_en`). Lo usa el correo
+diario de inventario valorizado de res y cerdo para no enviarlo dos veces el
+mismo día si la API se reinicia. Migración `020_envio_reporte.sql`.
+
 ### schema_migrations
 Registro de qué migraciones se aplicaron y cuándo. Migraciones a la fecha:
 `001_init.sql` (modelo base), `002_bodegas_y_consecutivos.sql` (bodega
