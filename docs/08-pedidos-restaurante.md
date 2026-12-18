@@ -80,6 +80,16 @@ dice cuántos pagos se rechazaron y cuántos quedaron sin confirmar.
   reporte no se manda y el resto funciona igual. `REPORTE_PEDIDOS_JOB=off` lo
   apaga.
 
+## Aviso por correo de cada pedido nuevo
+
+Cada vez que un cliente envía un pedido, el servidor manda un correo a
+`AVISO_PEDIDOS_PARA` (correos separados por coma) con el nombre, el código,
+los platos con acompañante, término y nota, el comentario, el total y cómo va
+a pagar. El turno aún no existe en ese momento: se asigna cuando Caja confirma
+el pago. Usa la misma configuración SMTP del reporte diario. El correo sale
+después de guardar el pedido y nunca lo frena: si falla, solo queda en el log
+de pm2 (`[aviso pedidos]`). Si `AVISO_PEDIDOS_PARA` está vacío no manda nada.
+
 ## Pendiente
 
 - Datos bancarios de Agropollo en Caja → Datos de pago.

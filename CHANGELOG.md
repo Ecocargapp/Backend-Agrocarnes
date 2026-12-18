@@ -10,6 +10,13 @@ entrega del día).
 
 ---
 
+## 2026.12.18.5 — Aviso por correo de cada pedido nuevo
+
+- Cada pedido nuevo manda un correo a `AVISO_PEDIDOS_PARA` con el cliente,
+  el código, los platos, los comentarios, el total y el estado del pago.
+- Por qué: pedido del administrador, para enterarse de cada pedido.
+- Sin migraciones. Nueva variable en `.env`: `AVISO_PEDIDOS_PARA`.
+
 ## 2026.12.18.4 — Nombre del cliente obligatorio y visible en Cocina
 
 - Al pedir, el cliente escribe su nombre (obligatorio); sin nombre el botón

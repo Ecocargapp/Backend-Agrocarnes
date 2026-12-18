@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { pool } from '../db/pool.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { enviarReporte, destinatarios } from '../pedidos/reporte.js';
+import { avisarPedidoNuevo } from '../pedidos/aviso.js';
 
 const CATS = ['Parrilla', 'Picadas', 'Adiciones', 'Bebidas'];
 const ACOMP = ['Papa francesa', 'Papa al vapor'];
@@ -127,6 +128,7 @@ router.use(express.static(WEB, { setHeaders: (res) => res.set('Cache-Control', '
       if (comp) await c.query('INSERT INTO pedidos_comprobantes (pedido_id, mime, datos) VALUES ($1,$2,$3)', [rows[0].id, comp.mime, comp.datos]);
       await c.query('COMMIT');
       res.status(201).json({ id: String(rows[0].id), token, codigo, total });
+      avisarPedidoNuevo({ codigo, nombre, llevar: !!b.llevar, comentario: txt(b.comentario, 300), items, total, medio, whatsapp, creado: Date.now() });
     } catch (e) { await c.query('ROLLBACK').catch(() => {}); next(e); } finally { c.release(); }
   });
 
