@@ -27,6 +27,7 @@ import { router as usuariosRouter } from './routes/usuarios.js';
 import { router as bancosRouter } from './routes/bancos.js';
 import { router as vendedoresRouter } from './routes/vendedores.js';
 import { router as pedidosRouter } from './routes/pedidos.js';
+import { iniciarReportePedidos } from './pedidos/reporte.js';
 
 const app = express();
 // nginx corre en la misma máquina: así req.ip es la IP real del cliente (límite de pedidos por IP).
@@ -81,4 +82,5 @@ app.listen(port, () => {
     iniciarJobDian();
     iniciarJobNotasCredito();
   }
+  if (process.env.REPORTE_PEDIDOS_JOB !== 'off') iniciarReportePedidos();
 });

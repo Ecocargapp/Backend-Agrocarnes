@@ -53,6 +53,28 @@ para el rol admin, y la API también las exige con `requireRole('admin')`.
 Bre-B, Nequi, WhatsApp y QR de pago). La migración carga el menú con los
 precios de diciembre de 2026 solo si la tabla está vacía.
 
+## Reporte diario de ventas por correo
+
+Todos los días a la hora `REPORTE_PEDIDOS_HORA` (hora de Bogotá, 18:00 por
+defecto) el servidor manda a los correos de `REPORTE_PEDIDOS_PARA` el
+resumen del día: pedidos pagados, ventas, transferencia vs. efectivo, valor
+promedio, platos vendidos y el detalle por turno con comentarios. También
+dice cuántos pagos se rechazaron y cuántos quedaron sin confirmar.
+
+- Código: `src/pedidos/reporte.js` (arma y programa el reporte) y
+  `src/pedidos/smtp.js` (cliente SMTP sin dependencias nuevas).
+- Queda anotado en `pedidos_config` (clave `reporte_enviado`) para no
+  mandarlo dos veces; si el servidor estaba apagado a la hora, lo manda al
+  arrancar ese mismo día. Si el envío falla, reintenta a los 30 minutos.
+- Para probar ya: `POST /pedidos/api/staff/reporte` con `{"fecha":"AAAA-MM-DD"}`
+  (solo admin).
+- Configuración en `.env` (ver `.env.example`): `REPORTE_PEDIDOS_PARA`,
+  `REPORTE_PEDIDOS_HORA`, `SMTP_HOST`, `SMTP_PUERTO`, `SMTP_USUARIO`,
+  `SMTP_CLAVE`. Con Gmail, `SMTP_CLAVE` es una contraseña de aplicación de la
+  cuenta que envía (requiere verificación en dos pasos). Sin estos datos el
+  reporte no se manda y el resto funciona igual. `REPORTE_PEDIDOS_JOB=off` lo
+  apaga.
+
 ## Pendiente
 
 - Datos bancarios de Agropollo en Caja → Datos de pago.

@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pool } from '../db/pool.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
+import { enviarReporte, destinatarios } from '../pedidos/reporte.js';
 
 const CATS = ['Parrilla', 'Picadas', 'Adiciones', 'Bebidas'];
 const ACOMP = ['Papa francesa', 'Papa al vapor'];
@@ -228,6 +229,17 @@ router.use(express.static(WEB, { setHeaders: (res) => res.set('Cache-Control', '
 
   staff.delete('/menu/:id(\\d+)', soloAdmin, async (req, res, next) => {
     try { await pool.query('DELETE FROM pedidos_menu WHERE id=$1', [req.params.id]); res.status(204).end(); } catch (e) { next(e); }
+  });
+
+  // Mandar ya el reporte de ventas de un día (por defecto hoy), para probar el correo. Solo admin.
+  staff.post('/reporte', soloAdmin, async (req, res) => {
+    const fecha = /^\d{4}-\d{2}-\d{2}$/.test(req.body?.fecha || '') ? req.body.fecha : await hoy();
+    if (!destinatarios().length) return res.status(400).json({ error: 'Falta REPORTE_PEDIDOS_PARA en el .env del servidor.' });
+    try {
+      res.json(await enviarReporte(fecha));
+    } catch (e) {
+      res.status(502).json({ error: 'No se pudo enviar el correo: ' + e.message });
+    }
   });
 
   staff.put('/config', soloAdmin, async (req, res, next) => {

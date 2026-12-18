@@ -10,6 +10,16 @@ entrega del día).
 
 ---
 
+## 2026.12.18.2 — Reporte diario de ventas del restaurante por correo
+
+- A las 6 pm (hora de Bogotá) el servidor manda por correo el resumen de
+  ventas del día de la app de pedidos y el detalle por turno.
+- Por qué: que la administración y el chef reciban el cierre del día sin
+  entrar al sistema.
+- Configuración nueva en `.env`: `REPORTE_PEDIDOS_PARA`,
+  `REPORTE_PEDIDOS_HORA`, `SMTP_*`. Sin migraciones; usa `pedidos_config`.
+- Ruta nueva solo admin: `POST /pedidos/api/staff/reporte` para mandarlo ya.
+
 ## 2026.12.18.1 — Pedidos del restaurante desde el celular (menú por QR)
 
 - Nuevo módulo `/pedidos`: el cliente escanea un QR, ve el menú en su
