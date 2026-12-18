@@ -20,6 +20,7 @@ registrado con fecha, autor y contenido en el control de versiones (Git).
 | [05 · Facturación electrónica](05-facturacion-electronica.md) | Integración con Arco ERP, estados, trazabilidad, CUFE |
 | [06 · Seguridad y control de acceso](06-seguridad.md) | Usuarios, roles, autenticación, integridad de registros |
 | [07 · Operación, respaldos y continuidad](07-operacion.md) | Despliegue, respaldos, recuperación, monitoreo |
+| [08 · Pedidos del restaurante](08-pedidos-restaurante.md) | Menú por QR en el celular del cliente, pago, turno, caja y comandas de cocina |
 | [08 · Bitácora de cambios](../CHANGELOG.md) | Historial de versiones del software |
 
 ## Cómo generar el PDF

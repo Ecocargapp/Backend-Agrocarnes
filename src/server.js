@@ -26,19 +26,26 @@ import { router as nominaRouter } from './routes/nomina.js';
 import { router as usuariosRouter } from './routes/usuarios.js';
 import { router as bancosRouter } from './routes/bancos.js';
 import { router as vendedoresRouter } from './routes/vendedores.js';
+import { router as pedidosRouter } from './routes/pedidos.js';
 
 const app = express();
+// nginx corre en la misma máquina: así req.ip es la IP real del cliente (límite de pedidos por IP).
+app.set('trust proxy', 'loopback');
 const corsOrigin = process.env.CORS_ORIGIN;
 app.use(cors({
   origin: !corsOrigin || corsOrigin === '*' ? true : corsOrigin.split(',').map((o) => o.trim()),
 }));
 // El logo de Factus llega en base64 (hasta ~270 KB); los extractos bancarios, hasta 15 MB.
 const json1mb = express.json({ limit: '1mb' });
-app.use((req, res, next) => (req.path.startsWith('/bancos') ? next() : json1mb(req, res, next)));
+// /pedidos lee su propio cuerpo (comprobante de pago en base64, hasta ~1.3 MB).
+app.use((req, res, next) => (req.path.startsWith('/bancos') || req.path.startsWith('/pedidos') ? next() : json1mb(req, res, next)));
 
 app.get('/health', (_req, res) => res.json({ ok: true, servicio: 'agrocarnes-api' }));
 
 app.use('/auth', authRouter);
+
+// Pedidos del restaurante: página pública del QR + API; Caja y Cocina usan la sesión de Agrocarnes.
+app.use('/pedidos', pedidosRouter);
 
 // Todo lo demás requiere sesión iniciada.
 app.use('/empresas', requireAuth, empresasRouter);

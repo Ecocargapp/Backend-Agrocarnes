@@ -37,6 +37,7 @@ está en [`docs/`](docs/README.md); el historial de versiones en
   - `compras.js` — factura de compra a proveedores externos (ej. Agro Franpabel → Agrocarnes / D'Monsa); entra inventario al costo facturado.
   - `traslados.js` — Agrocarnes → Restaurante / D'Monsa, al costo, sin factura. Columna `es_venta_intercompania` lista por si el contador pide facturarlo.
   - `produccion.js` — corre una receta (BOM): consume insumos, entra el terminado con su costo calculado.
+  - `pedidos.js` — pedidos del restaurante desde el celular del cliente (menú por QR en `/pedidos/`, pago, turno, caja y cocina). Página en `public/pedidos/`. Ver `docs/08-pedidos-restaurante.md`.
   - `ventas.js` — venta al cliente final; descuenta inventario y dispara el envío a la DIAN en segundo plano.
   - `cartera.js` — cuentas por cobrar (recibos de caja) y por pagar (pagos a proveedores), con antigüedad de saldos.
   - `notas-credito.js` — notas crédito y anulación de facturas de venta.

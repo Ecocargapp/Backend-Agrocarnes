@@ -10,6 +10,26 @@ entrega del día).
 
 ---
 
+## 2026.12.18.1 — Pedidos del restaurante desde el celular (menú por QR)
+
+- Nuevo módulo `/pedidos`: el cliente escanea un QR, ve el menú en su
+  celular, pide con **comentarios por plato y por pedido** (término,
+  acompañante, "sin sal"), paga por transferencia/Bre-B subiendo el
+  pantallazo o en efectivo, y ve su turno en el mismo celular.
+- **Caja** (`/pedidos/#caja`, con usuario de Agrocarnes): confirma o rechaza
+  pagos viendo el comprobante; el turno se asigna en el servidor, consecutivo
+  por día y sin repetirse. Admin edita menú, precios y datos de pago.
+- **Cocina** (`/pedidos/#cocina`): comandas en orden de turno con comentarios
+  resaltados, estados En preparación → Listo → Entregado y aviso de sonido.
+- Por qué: evitar la fila en el punto de venta; cada cliente pide desde su
+  celular.
+- Servidor: `trust proxy` en loopback (IP real del cliente para el límite de
+  pedidos) y `/pedidos` lee su propio cuerpo JSON (comprobante en base64).
+- Migración: `020_pedidos_restaurante.sql`.
+- Documentación: `docs/08-pedidos-restaurante.md`, `docs/06-seguridad.md`.
+
+---
+
 ## 2026.11.23.1 — Ajuste de inventario (cuadre / toma física)
 
 - Nuevo módulo **Ajuste inv.** (solo administrador): se escoge la bodega, se

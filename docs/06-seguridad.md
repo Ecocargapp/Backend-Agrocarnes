@@ -24,6 +24,13 @@ Todas las rutas de la API, salvo `/auth/login` y `/health`, exigen un token
 válido (`requireAuth`); las de configuración exigen además rol admin
 (`requireRole('admin')`).
 
+Excepción: el módulo de pedidos del restaurante (`/pedidos`) tiene una parte
+pública para el celular del cliente: ver el menú y los datos de pago, crear
+un pedido y consultar **su propio** pedido con un token aleatorio de 48
+caracteres que solo recibe ese celular. Caja y Cocina (`/pedidos/api/staff`)
+exigen token de sesión; editar menú y datos de pago exige rol admin. Ver
+[08 · Pedidos del restaurante](08-pedidos-restaurante.md).
+
 ## Transporte y red
 
 - Toda la comunicación navegador ↔ servidor va por **HTTPS** con

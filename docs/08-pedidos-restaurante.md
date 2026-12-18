@@ -1,0 +1,62 @@
+# 08 · Pedidos del restaurante (menú por QR)
+
+El cliente escanea el QR del restaurante, ve el menú en su celular, arma el
+pedido y paga desde su banco. La caja confirma el pago y el sistema asigna el
+turno; la cocina ve la comanda. No hay tablet ni fila en el punto de venta.
+
+## Direcciones
+
+| Dirección | Quién | Acceso |
+| --- | --- | --- |
+| `https://api-agrocarnes.agrofranpabel.com/pedidos/` | Cliente (dirección del QR) | Público |
+| `…/pedidos/#caja` | Caja | Usuario de Agrocarnes (cualquier rol) |
+| `…/pedidos/#cocina` | Cocina | Usuario de Agrocarnes (cualquier rol) |
+
+En Caja, las pestañas **Menú y precios** y **Datos de pago** solo aparecen
+para el rol admin, y la API también las exige con `requireRole('admin')`.
+
+## Flujo
+
+1. El cliente elige platos. Los de Parrilla, Picadas y Adiciones abren una
+   ventana con acompañante y término (si el plato los pide) y **comentarios
+   para la cocina**. El carrito tiene además un **comentario del pedido**.
+2. Elige cómo paga: transferencia o Bre-B (ve los datos de la cuenta, sube el
+   pantallazo del comprobante o marca que lo manda por WhatsApp) o efectivo en
+   caja. Al enviar recibe un código corto (ej. H852).
+3. Caja ve el pedido en **Pagos por confirmar** con el comprobante, verifica
+   en el banco y pulsa **Confirmar pago y dar turno** (o Rechazar).
+4. El turno sale de `pedidos_turnos` en la misma transacción: consecutivo por
+   día (hora de Colombia), nunca se repite aunque dos cajeros confirmen a la vez.
+   Se guarda el usuario que confirmó (`confirmado_por`).
+5. El celular del cliente muestra el turno y luego "listo" sin recargar
+   (consulta cada 5 s con un token secreto que solo tiene ese celular).
+6. Cocina ve las comandas pagadas en orden de turno, con término, acompañante
+   y comentarios resaltados; pasa cada una a En preparación → Listo →
+   Entregado. Suena un aviso cuando llega una nueva.
+
+## Reglas de integridad
+
+- Precio y total se calculan en el servidor con `pedidos_menu`; lo que mande
+  el celular sobre precios se ignora. Un plato inactivo no se puede pedir.
+- Estados permitidos: pendiente → pagado | rechazado; pagado → preparando |
+  listo | entregado; preparando → listo | entregado; listo → entregado. Un
+  cambio fuera de orden se rechaza (409).
+- Comprobantes: JPG, PNG o WEBP, máximo 900 KB (el celular reduce la foto a
+  1280 px antes de enviarla). Se guardan en `pedidos_comprobantes` y solo se
+  ven con sesión iniciada.
+- Límite de 60 pedidos por IP cada 10 minutos.
+
+## Tablas (migración 020)
+
+`pedidos_menu`, `pedidos`, `pedidos_turnos`, `pedidos_comprobantes`,
+`pedidos_config` (clave `pago`: titular, NIT, banco, tipo, número, llave
+Bre-B, Nequi, WhatsApp y QR de pago). La migración carga el menú con los
+precios de diciembre de 2026 solo si la tabla está vacía.
+
+## Pendiente
+
+- Datos bancarios de Agropollo en Caja → Datos de pago.
+- Verificación automática del pago con pasarela (Wompi) para que el turno
+  salga sin revisión manual del comprobante.
+- Por ahora no genera factura electrónica: la venta se sigue registrando en
+  el módulo de ventas.
