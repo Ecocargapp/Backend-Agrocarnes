@@ -19,7 +19,9 @@ para el rol admin, y la API también las exige con `requireRole('admin')`.
 
 1. El cliente elige platos. Los de Parrilla, Picadas y Adiciones abren una
    ventana con acompañante y término (si el plato los pide) y **comentarios
-   para la cocina**. El carrito tiene además un **comentario del pedido**.
+   para la cocina**. El carrito tiene además un **comentario del pedido** y el
+   **nombre del cliente**, obligatorio (mínimo 2 letras; la API responde 400
+   sin él), para que el chef lo llame cuando esté listo.
 2. Elige cómo paga: transferencia o Bre-B (ve los datos de la cuenta, sube el
    pantallazo del comprobante o marca que lo manda por WhatsApp) o efectivo en
    caja. Al enviar recibe un código corto (ej. H852).
@@ -31,7 +33,8 @@ para el rol admin, y la API también las exige con `requireRole('admin')`.
 5. El celular del cliente muestra el turno y luego "listo" sin recargar
    (consulta cada 5 s con un token secreto que solo tiene ese celular).
 6. Cocina ve una sola lista, **Próximos a entregar**, de arriba hacia abajo
-   por turno: arriba, marcado SIGUIENTE, el que toca entregar. Solo aparecen
+   por turno: arriba, marcado SIGUIENTE, el que toca entregar. Al lado del
+   turno va el nombre del cliente en letra grande. Solo aparecen
    pedidos con el pago confirmado en Caja, con término, acompañante y
    comentarios resaltados. El botón **Entregado** de cada pedido lo saca de la
    lista. Suena un aviso cuando llega uno nuevo.

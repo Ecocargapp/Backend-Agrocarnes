@@ -123,6 +123,8 @@ body[data-v=cocina]{background:#16120f;color:#f3efe9;--card:#241e1a;--line:#3a32
 .kr .it small{display:block;font-size:16px;font-weight:500;color:#f2b14d}
 .kr .it em{display:block;font-size:16px;font-style:normal;color:#ffb3bd}
 .kr .cm{background:#3a2a12;border-left:4px solid #f2b14d;border-radius:8px;padding:8px 10px;font-size:17px;color:#ffe2b0;margin-top:6px}
+.kr .kn{font-size:30px;font-weight:700;line-height:1.1;margin-bottom:2px}
+.req{font-weight:400;color:var(--muted);font-size:.9em}
 .kr .meta{font-size:15px;color:var(--muted);margin-bottom:4px}
 .kr .late{color:#ff8a98;font-weight:700}
 .kr button{font-size:20px;min-height:64px;padding:0 22px;white-space:nowrap}
@@ -185,7 +187,7 @@ body[data-v=pedido] .top nav{display:none}
         <h2>Tu pedido</h2>
         <div id="lines"><div class="empty">Toca un plato para agregarlo.</div></div>
         <div class="tot"><span>Total</span><span class="big" id="total">$ 0</span></div>
-        <div><label for="nombre">¿A nombre de quién?</label><input id="nombre" autocomplete="off" placeholder="Tu nombre"></div>
+        <div><label for="nombre">Tu nombre <span class="req">(obligatorio, así te llamamos cuando esté listo)</span></label><input id="nombre" autocomplete="given-name" maxlength="60" required placeholder="Ej: Camila"><p class="note" id="nombre-err" hidden style="color:#ff8a98;margin:4px 0 0">Escribe tu nombre para seguir.</p></div>
         <div><label for="coment">Comentarios del pedido (opcional)</label><textarea id="coment" rows="2" maxlength="300" placeholder="Ej: la carne de los dos platos bien asada, sin hielo"></textarea></div>
         <div class="seg" id="donde">
           <button data-v="aqui" class="on">Para comer aquí</button>
@@ -346,7 +348,7 @@ function renderCart(){
   $('#lines').innerHTML=cart.length?cart.map((l,i)=>`<div class="line"><div><div class="n">${esc(l.nombre)}</div><div class="o">${esc([l.acomp,l.termino,l.nota].filter(Boolean).join(' · '))}</div><div class="o">${fmt(l.precio*l.cant)}</div></div>
   <div class="qty"><button data-i="${i}" data-d="-1" aria-label="Quitar uno">−</button><span>${l.cant}</span><button data-i="${i}" data-d="1" aria-label="Agregar uno">+</button></div></div>`).join(''):'<div class="empty">Toca un plato para agregarlo.</div>';
   $('#total').textContent=fmt(total());
-  $('#irpagar').disabled=!cart.length||!menuReady;
+  $('#irpagar').disabled=!cart.length||!menuReady||$('#nombre').value.trim().length<2;
   const vb=$('#vercart');vb.hidden=!cart.length||step!=='menu'||vista()!=='pedido';vb.textContent='Ver mi pedido · '+fmt(total());
 }
 $('#vercart').addEventListener('click',()=>$('#cart').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
@@ -354,7 +356,8 @@ $('#lines').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if
 $('#donde').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;donde=b.dataset.v;for(const x of $('#donde').children)x.classList.toggle('on',x===b)});
 
 /* ---------- pedido: pago ---------- */
-$('#irpagar').addEventListener('click',()=>{if(!cart.length)return;step='pago';renderPaso()});
+$('#nombre').addEventListener('input',()=>{$('#nombre-err').hidden=true;renderCart()});
+$('#irpagar').addEventListener('click',()=>{if(!cart.length)return;if($('#nombre').value.trim().length<2){$('#nombre-err').hidden=false;$('#nombre').focus();return}step='pago';renderPaso()});
 $('#volver').addEventListener('click',()=>{step='menu';renderPaso()});
 function renderPago(){
   $('#p-total').textContent=fmt(total());$('#p-code').textContent=code||'Te lo damos al enviar';
@@ -492,7 +495,8 @@ function renderCocina(){
   const fila=(p,i)=>{const min=Math.floor((now-(p.pagadoEn||p.creado))/60000);
     return `<article class="kr ${i===0?'next':''}"><span class="tn">${esc(p.turno)}</span>
     <div>${i===0?'<span class="sig">SIGUIENTE</span>':''}
-    <div class="meta">${esc(p.nombre||'Sin nombre')}${p.llevar?' · <b>PARA LLEVAR</b>':''} · <span class="${min>=15?'late':''}">pagó hace ${min} min</span></div>
+    <div class="kn">${esc(p.nombre||'Sin nombre')}</div>
+    <div class="meta">${p.llevar?'<b>PARA LLEVAR</b> · ':''}<span class="${min>=15?'late':''}">pagó hace ${min} min</span></div>
     ${(p.items||[]).map(i=>`<div class="it">${esc(i.cant)} × ${esc(i.nombre)}${i.acomp||i.termino?`<small>${esc([i.acomp,i.termino].filter(Boolean).join(' · '))}</small>`:''}${i.nota?`<em>${esc(i.nota)}</em>`:''}</div>`).join('')}
     ${p.comentario?`<div class="cm">${esc(p.comentario)}</div>`:''}</div>
     <button class="ok" data-k="entregado" data-id="${esc(p.id)}">Entregado</button></article>`};

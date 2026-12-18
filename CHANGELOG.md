@@ -10,6 +10,15 @@ entrega del día).
 
 ---
 
+## 2026.12.18.4 — Nombre del cliente obligatorio y visible en Cocina
+
+- Al pedir, el cliente escribe su nombre (obligatorio); sin nombre el botón
+  Ir a pagar no avanza y la API responde 400.
+- En Cocina, el nombre sale en letra grande al lado del turno para que el
+  chef llame al cliente por su nombre.
+- Por qué: pedido del administrador.
+- Sin migraciones (la columna `nombre` ya existía).
+
 ## 2026.12.18.3 — Cocina: lista "Próximos a entregar"
 
 - La vista de Cocina pasa de tarjetas con estados (Empezar, Listo) a una sola

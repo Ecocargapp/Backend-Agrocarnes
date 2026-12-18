@@ -94,6 +94,8 @@ router.use(express.static(WEB, { setHeaders: (res) => res.set('Cache-Control', '
       const medio = b.medio === 'efectivo' ? 'efectivo' : 'transferencia';
       const pedidos = Array.isArray(b.items) ? b.items.slice(0, 40) : [];
       if (!pedidos.length) return res.status(400).json({ error: 'El pedido está vacío.' });
+      const nombre = txt(b.nombre, 60);
+      if (nombre.length < 2) return res.status(400).json({ error: 'Escribe tu nombre para que el chef te llame cuando tu pedido esté listo.' });
       const ids = [...new Set(pedidos.map(i => Number(i.id)).filter(Number.isInteger))];
       const { rows: menu } = await c.query('SELECT * FROM pedidos_menu WHERE id = ANY($1) AND activo', [ids]);
       const porId = new Map(menu.map(m => [m.id, m]));
@@ -121,7 +123,7 @@ router.use(express.static(WEB, { setHeaders: (res) => res.set('Cache-Control', '
       const { rows } = await c.query(
         `INSERT INTO pedidos (codigo, token, fecha, nombre, llevar, comentario, items, total, medio, whatsapp)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
-        [codigo, token, fecha, txt(b.nombre, 60), !!b.llevar, txt(b.comentario, 300), JSON.stringify(items), total, medio, whatsapp]);
+        [codigo, token, fecha, nombre, !!b.llevar, txt(b.comentario, 300), JSON.stringify(items), total, medio, whatsapp]);
       if (comp) await c.query('INSERT INTO pedidos_comprobantes (pedido_id, mime, datos) VALUES ($1,$2,$3)', [rows[0].id, comp.mime, comp.datos]);
       await c.query('COMMIT');
       res.status(201).json({ id: String(rows[0].id), token, codigo, total });
