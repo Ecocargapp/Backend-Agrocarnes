@@ -30,9 +30,11 @@ para el rol admin, y la API también las exige con `requireRole('admin')`.
    Se guarda el usuario que confirmó (`confirmado_por`).
 5. El celular del cliente muestra el turno y luego "listo" sin recargar
    (consulta cada 5 s con un token secreto que solo tiene ese celular).
-6. Cocina ve las comandas pagadas en orden de turno, con término, acompañante
-   y comentarios resaltados; pasa cada una a En preparación → Listo →
-   Entregado. Suena un aviso cuando llega una nueva.
+6. Cocina ve una sola lista, **Próximos a entregar**, de arriba hacia abajo
+   por turno: arriba, marcado SIGUIENTE, el que toca entregar. Solo aparecen
+   pedidos con el pago confirmado en Caja, con término, acompañante y
+   comentarios resaltados. El botón **Entregado** de cada pedido lo saca de la
+   lista. Suena un aviso cuando llega uno nuevo.
 
 ## Reglas de integridad
 

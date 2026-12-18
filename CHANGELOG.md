@@ -10,6 +10,16 @@ entrega del día).
 
 ---
 
+## 2026.12.18.3 — Cocina: lista "Próximos a entregar"
+
+- La vista de Cocina pasa de tarjetas con estados (Empezar, Listo) a una sola
+  lista de arriba hacia abajo por turno, con el siguiente a entregar arriba y
+  un botón **Entregado** al lado de cada pedido que lo saca de la lista.
+- Por qué: pedido del administrador; el chef necesita ver de un vistazo cuál
+  despachar primero.
+- Sin cambios en la API ni migraciones (pagado → entregado ya estaba
+  permitido).
+
 ## 2026.12.18.2 — Reporte diario de ventas del restaurante por correo
 
 - A las 6 pm (hora de Bogotá) el servidor manda por correo el resumen de

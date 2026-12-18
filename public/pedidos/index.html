@@ -112,6 +112,21 @@ td.num{text-align:right;white-space:nowrap}
 .note{font-size:14px;color:var(--muted)}
 /* cocina */
 body[data-v=cocina]{background:#16120f;color:#f3efe9;--card:#241e1a;--line:#3a322d;--muted:#b3a9a1;--ink:#f3efe9;--bg:#16120f}
+.ktit{font-size:34px;margin:6px 0 2px}
+.ksub{margin:0 0 14px;color:var(--muted);font-size:16px}
+.klist{display:flex;flex-direction:column;gap:12px}
+.kr{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;background:var(--card);border-radius:16px;padding:14px 16px;border-left:10px solid #5a4d45}
+.kr.next{border-left-color:#ff5468;box-shadow:0 0 0 2px #ff5468 inset}
+.kr .tn{font-family:"Barlow Condensed",sans-serif;font-size:64px;font-weight:700;line-height:.9;min-width:70px;text-align:center}
+.kr .sig{display:inline-block;background:#ff5468;color:#fff;font-weight:700;font-size:14px;border-radius:99px;padding:3px 10px;margin-bottom:6px;letter-spacing:.04em}
+.kr .it{font-size:21px;font-weight:600;line-height:1.25}
+.kr .it small{display:block;font-size:16px;font-weight:500;color:#f2b14d}
+.kr .it em{display:block;font-size:16px;font-style:normal;color:#ffb3bd}
+.kr .cm{background:#3a2a12;border-left:4px solid #f2b14d;border-radius:8px;padding:8px 10px;font-size:17px;color:#ffe2b0;margin-top:6px}
+.kr .meta{font-size:15px;color:var(--muted);margin-bottom:4px}
+.kr .late{color:#ff8a98;font-weight:700}
+.kr button{font-size:20px;min-height:64px;padding:0 22px;white-space:nowrap}
+@media (max-width:620px){.kr{grid-template-columns:auto 1fr}.kr button{grid-column:1/-1}}
 .kds{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
 .kt{background:var(--card);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;border-top:8px solid #ff5468}
 .kt.prep{border-top-color:#f2b14d}.kt.listo{border-top-color:#5fd08f;opacity:.85}
@@ -249,10 +264,9 @@ body[data-v=pedido] .top nav{display:none}
 
   <!-- COCINA -->
   <section id="v-cocina" hidden>
-    <h2 class="ksec" id="k-tit">Comandas</h2>
-    <div class="kds" id="kds"></div>
-    <h2 class="ksec">Listos para entregar</h2>
-    <div class="kds" id="klisto"></div>
+    <h2 class="ksec ktit" id="k-tit">Próximos a entregar</h2>
+    <p class="ksub" id="k-sub">Solo aparecen los pedidos con el pago confirmado en Caja. Arriba está el siguiente.</p>
+    <div class="klist" id="kds"></div>
   </section>
 
   <button class="pri barra" id="vercart" hidden>Ver mi pedido</button>
@@ -471,18 +485,20 @@ $('#fdatos').addEventListener('submit',async e=>{e.preventDefault();const msg=$(
 
 /* ---------- cocina ---------- */
 function renderCocina(){
-  const act=pedidos.filter(p=>p.estado==='pagado'||p.estado==='preparando').sort((a,b)=>a.turno-b.turno);
-  const lis=pedidos.filter(p=>p.estado==='listo').sort((a,b)=>a.turno-b.turno);
+  // Próximos a entregar: pedidos con pago confirmado que no se han entregado, por turno (el más bajo arriba).
+  const act=pedidos.filter(p=>['pagado','preparando','listo'].includes(p.estado)).sort((a,b)=>a.turno-b.turno);
+  const ent=pedidos.filter(p=>p.estado==='entregado').length;
   const now=Date.now();
-  const card=p=>{const min=Math.floor((now-(p.pagadoEn||p.creado))/60000);
-    return `<article class="kt ${p.estado==='preparando'?'prep':p.estado==='listo'?'listo':''}"><header><span class="tn">${esc(p.turno)}</span><span class="pill ${ESTADO[p.estado][1]}">${ESTADO[p.estado][0]}</span></header>
-    <div class="meta">${esc(p.nombre||'Sin nombre')}${p.llevar?' · <b>PARA LLEVAR</b>':''} · <span class="${min>=15&&p.estado!=='listo'?'late':''}">hace ${min} min</span></div>
-    ${p.comentario?`<div class="cm">${esc(p.comentario)}</div>`:''}
+  const fila=(p,i)=>{const min=Math.floor((now-(p.pagadoEn||p.creado))/60000);
+    return `<article class="kr ${i===0?'next':''}"><span class="tn">${esc(p.turno)}</span>
+    <div>${i===0?'<span class="sig">SIGUIENTE</span>':''}
+    <div class="meta">${esc(p.nombre||'Sin nombre')}${p.llevar?' · <b>PARA LLEVAR</b>':''} · <span class="${min>=15?'late':''}">pagó hace ${min} min</span></div>
     ${(p.items||[]).map(i=>`<div class="it">${esc(i.cant)} × ${esc(i.nombre)}${i.acomp||i.termino?`<small>${esc([i.acomp,i.termino].filter(Boolean).join(' · '))}</small>`:''}${i.nota?`<em>${esc(i.nota)}</em>`:''}</div>`).join('')}
-    ${p.estado==='pagado'?`<button class="pri" data-k="preparando" data-id="${esc(p.id)}">Empezar</button>`:p.estado==='preparando'?`<button class="ok" data-k="listo" data-id="${esc(p.id)}">Listo</button>`:`<button class="ghost" data-k="entregado" data-id="${esc(p.id)}">Entregado</button>`}</article>`};
-  $('#k-tit').textContent=act.length?`Comandas (${act.length})`:'Comandas';
-  $('#kds').innerHTML=act.length?act.map(card).join(''):'<div class="empty">Sin comandas por ahora. Los pedidos pagados aparecen aquí en orden de turno.</div>';
-  $('#klisto').innerHTML=lis.length?lis.map(card).join(''):'<div class="empty">Nada pendiente de entregar.</div>';
+    ${p.comentario?`<div class="cm">${esc(p.comentario)}</div>`:''}</div>
+    <button class="ok" data-k="entregado" data-id="${esc(p.id)}">Entregado</button></article>`};
+  $('#k-tit').textContent=act.length?`Próximos a entregar (${act.length})`:'Próximos a entregar';
+  $('#k-sub').textContent=`Solo aparecen los pedidos con el pago confirmado en Caja. Arriba está el siguiente.${ent?` Entregados hoy: ${ent}.`:''}`;
+  $('#kds').innerHTML=act.length?act.map(fila).join(''):'<div class="empty">No hay pedidos por entregar. Cuando Caja confirme un pago, el pedido aparece aquí.</div>';
 }
 $('#v-cocina').addEventListener('click',async e=>{const b=e.target.closest('[data-k]');if(!b)return;b.disabled=true;
   try{await cambiar(b.dataset.id,b.dataset.k)}catch(err){b.disabled=false;$('#estado').textContent=err.message}});
