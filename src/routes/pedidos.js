@@ -231,6 +231,18 @@ router.use(express.static(WEB, { setHeaders: (res) => res.set('Cache-Control', '
     } catch (e) { next(e); }
   });
 
+  // Cocina (cualquier usuario del personal, también operador) marca un plato como agotado o disponible.
+  // Un plato desactivado deja de salir en el menú del cliente y no se puede pedir.
+  staff.post('/menu/:id(\\d+)/disponible', async (req, res, next) => {
+    try {
+      const activo = !!(req.body || {}).activo;
+      const { rows } = await pool.query('UPDATE pedidos_menu SET activo=$2, actualizado=now() WHERE id=$1 RETURNING *', [req.params.id, activo]);
+      if (!rows[0]) return res.status(404).json({ error: 'Plato no encontrado.' });
+      console.log(`[menu] ${req.usuario.email || req.usuario.sub} ${activo ? 'activó' : 'desactivó'} "${rows[0].nombre}"`);
+      res.json(menuPublico(rows[0]));
+    } catch (e) { next(e); }
+  });
+
   staff.delete('/menu/:id(\\d+)', soloAdmin, async (req, res, next) => {
     try { await pool.query('DELETE FROM pedidos_menu WHERE id=$1', [req.params.id]); res.status(204).end(); } catch (e) { next(e); }
   });

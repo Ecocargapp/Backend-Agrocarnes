@@ -142,6 +142,13 @@ body[data-v=cocina]{background:#16120f;color:#f3efe9;--card:#241e1a;--line:#3a32
 .kt .meta{font-size:15px;color:var(--muted)}
 .kt .late{color:#ff8a98;font-weight:700}
 .kt button{font-size:19px;min-height:56px}
+.kplat{margin-top:28px;background:var(--card);border-radius:16px;padding:12px 16px}
+.kplat summary{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:700;cursor:pointer}
+.kpcat{font-weight:700;color:var(--muted);margin:14px 0 4px;text-transform:uppercase;font-size:13px;letter-spacing:.05em}
+.kp{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #ffffff14;font-size:19px}
+.kp.off .kpn{text-decoration:line-through;color:var(--muted)}
+.kp button{min-width:130px;min-height:44px;font-size:16px}
+.kp button.act{background:#1f7a3f;color:#fff}
 .ksec{font-family:"Barlow Condensed",sans-serif;font-size:28px;margin:20px 0 10px}
 /* modal */
 .modal{position:fixed;inset:0;background:rgba(10,8,7,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
@@ -269,6 +276,11 @@ body[data-v=pedido] .top nav{display:none}
     <h2 class="ksec ktit" id="k-tit">Próximos a entregar</h2>
     <p class="ksub" id="k-sub">Solo aparecen los pedidos con el pago confirmado en Caja. Arriba está el siguiente.</p>
     <div class="klist" id="kds"></div>
+    <details class="kplat" id="kplat">
+      <summary id="kplat-tit">Platos del menú: activar o desactivar</summary>
+      <p class="ksub">Un plato desactivado deja de salir en el menú de los clientes. Actívalo de nuevo cuando vuelva a haber.</p>
+      <div id="kplat-list"></div>
+    </details>
   </section>
 
   <button class="pri barra" id="vercart" hidden>Ver mi pedido</button>
@@ -507,6 +519,17 @@ function renderCocina(){
 $('#v-cocina').addEventListener('click',async e=>{const b=e.target.closest('[data-k]');if(!b)return;b.disabled=true;
   try{await cambiar(b.dataset.id,b.dataset.k)}catch(err){b.disabled=false;$('#estado').textContent=err.message}});
 setInterval(()=>{if(vista()==='cocina')renderCocina()},30000);
+function renderPlatosCocina(){
+  const off=menu.filter(m=>!m.activo).length;
+  $('#kplat-tit').textContent=`Platos del menú: activar o desactivar${off?` (${off} desactivado${off>1?'s':''})`:''}`;
+  const cats=[...new Set(menu.map(m=>m.cat))];
+  $('#kplat-list').innerHTML=menu.length?cats.map(c=>`<div class="kpcat">${esc(c)}</div>`+menu.filter(m=>m.cat===c).map(m=>`<div class="kp ${m.activo?'':'off'}"><span class="kpn">${esc(m.nombre)}${m.activo?'':' · desactivado'}</span>
+    <button data-disp="${esc(m.id)}" data-v="${m.activo?'0':'1'}" class="${m.activo?'':'act'}">${m.activo?'Desactivar':'Activar'}</button></div>`).join('')).join(''):'<div class="empty">Cargando platos…</div>';
+}
+$('#kplat-list').addEventListener('click',async e=>{const b=e.target.closest('[data-disp]');if(!b)return;b.disabled=true;
+  try{const m=await api('/staff/menu/'+b.dataset.disp+'/disponible',{method:'POST',staff:true,body:{activo:b.dataset.v==='1'}});
+    const i=menu.findIndex(x=>String(x.id)===String(m.id));if(i>=0)menu[i]=m;renderPlatosCocina()}
+  catch(err){b.disabled=false;$('#estado').textContent=err.message}});
 
 /* ---------- modal ---------- */
 function abrir(){$('#modal').hidden=false;setTimeout(()=>$('#sheet').querySelector('input,textarea,button')?.focus(),0)}
@@ -515,7 +538,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!$('#pin'))ce
 $('#n-salir').addEventListener('click',()=>{tok='';rol='';localStorage.removeItem('agro_pedidos_token');localStorage.removeItem('agro_pedidos_rol')});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)cerrar()});
 
-function render(){const v=vista();if(v==='pedido'){renderMenu();renderCart();if(step==='pago')renderPago()}if(v==='caja')renderCaja();if(v==='cocina')renderCocina()}
+function render(){const v=vista();if(v==='pedido'){renderMenu();renderCart();if(step==='pago')renderPago()}if(v==='caja')renderCaja();if(v==='cocina'){renderCocina();renderPlatosCocina()}}
 
 /* ---------- PIN del personal ---------- */
 function salir(){tok='';rol='';localStorage.removeItem('agro_pedidos_token');localStorage.removeItem('agro_pedidos_rol');if(vista()!=='pedido')pedirPin()}
@@ -553,6 +576,7 @@ async function refrescar(){
     if(!primera&&nuevos.length)beep();primera=false;
     d.pedidos.forEach(p=>vistos.add(p.id+p.estado));
     pedidos=d.pedidos;listo();
+    if(vista()==='cocina'&&!$('#kplat-list').contains(document.activeElement)){menu=await api('/staff/menu',{staff:true})}
     if(vista()==='caja'&&(ctab==='menu'||ctab==='datos')&&!medDirty&&!$('#medit').contains(document.activeElement)&&!$('#fdatos').contains(document.activeElement)){menu=await api('/staff/menu',{staff:true})}
     render();
   }catch(e){if(e.message!=='SESION')$('#estado').textContent='Sin conexión'}
@@ -565,6 +589,10 @@ try{const g=JSON.parse(localStorage.getItem('agro_pedido')||'null');if(g&&g.fech
 show();renderPaso();
 if(mineId)vigilar();
 cargarPublico();
+setInterval(async()=>{if(vista()!=='pedido'||step!=='menu')return;
+  try{const m=await api('/menu');menu=m;const ids=new Set(m.map(x=>String(x.id)));const fuera=cart.filter(l=>!ids.has(String(l.id)));
+    if(fuera.length){cart=cart.filter(l=>ids.has(String(l.id)));$('#estado').textContent=`Ya no hay ${fuera.map(l=>l.nombre).join(', ')}; lo quitamos de tu pedido.`}
+    render()}catch(e){}},60000);
 if(vista()!=='pedido'&&tok){api('/staff/menu',{staff:true}).then(m=>{menu=m;render()}).catch(()=>{});refrescar()}
 setInterval(refrescar,4000);
 setInterval(()=>{if(vista()==='pedido'&&step!=='espera')cargarPublico()},60000);

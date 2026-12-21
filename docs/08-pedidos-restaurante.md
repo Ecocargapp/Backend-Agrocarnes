@@ -80,6 +80,17 @@ dice cuántos pagos se rechazaron y cuántos quedaron sin confirmar.
   reporte no se manda y el resto funciona igual. `REPORTE_PEDIDOS_JOB=off` lo
   apaga.
 
+## Desactivar platos desde Cocina
+
+Al final de la vista de Cocina está **Platos del menú: activar o desactivar**,
+con un botón por plato. Lo puede usar cualquier usuario del personal, también
+el chef con su cuenta de operador (`POST /pedidos/api/staff/menu/:id/disponible`
+con `{activo}`); queda en el log de pm2 quién lo cambió (`[menu]`). Un plato
+desactivado sale del menú del cliente y la API rechaza pedidos que lo traigan.
+El celular del cliente vuelve a leer el menú cada minuto y quita del carrito
+lo que se desactivó. Precios, nombres y platos nuevos siguen siendo solo de
+administrador, en Caja → Menú y precios.
+
 ## Aviso por correo de cada pedido nuevo
 
 Cada vez que un cliente envía un pedido, el servidor manda un correo a

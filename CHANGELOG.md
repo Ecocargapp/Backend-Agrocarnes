@@ -10,6 +10,15 @@ entrega del día).
 
 ---
 
+## 2026.12.21.1 — Cocina puede desactivar platos
+
+- En Cocina, lista de platos con botón Desactivar / Activar, disponible para
+  cualquier usuario del personal (también operador, la cuenta del chef).
+- El plato desactivado deja de salir en el menú del cliente; el celular
+  refresca el menú cada minuto y lo quita del carrito.
+- Por qué: pedido del administrador, para sacar del menú lo que se acaba.
+- Sin migraciones (la columna `activo` ya existía).
+
 ## 2026.12.18.5 — Aviso por correo de cada pedido nuevo
 
 - Cada pedido nuevo manda un correo a `AVISO_PEDIDOS_PARA` con el cliente,
