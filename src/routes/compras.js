@@ -6,6 +6,7 @@ import { registrarMovimiento } from '../db/inventario.js';
 import { calcularRetenciones } from '../contabilidad/retenciones.js';
 import { contabilizar } from '../contabilidad/contabilizar.js';
 import { registrarEgreso } from '../contabilidad/cuentas-pago.js';
+import { validarFechas } from './vencimientos.js';
 
 export const router = Router();
 
@@ -17,6 +18,11 @@ router.post('/', async (req, res) => {
   if (!['contado', 'credito'].includes(forma_pago)) return res.status(400).json({ error: 'forma_pago debe ser contado o credito' });
   if (!empresa_id || !proveedor_id || !Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ error: 'Faltan empresa_id, proveedor_id o items' });
+  }
+  for (const [i, it] of items.entries()) {
+    const err = validarFechas(it.fecha_empaque, it.fecha_vencimiento, false);
+    if (err) return res.status(400).json({ error: `Línea ${i + 1}: ${err}` });
+    if (it.fecha_empaque && !it.fecha_vencimiento) return res.status(400).json({ error: `Línea ${i + 1}: si pones fecha de empaque, pon también la de vencimiento` });
   }
 
   // Base, IVA descontable y retenciones (calculadas por concepto si no vienen).
@@ -56,11 +62,19 @@ router.post('/', async (req, res) => {
     }
 
     for (const item of items) {
-      await client.query(
-        `insert into compra_item (compra_id, producto_id, bodega_id, cantidad, costo_unitario, iva_pct)
-         values ($1, $2, $3, $4, $5, $6)`,
-        [compraId, item.producto_id, item.bodega_id, item.cantidad, item.costo_unitario, Number(item.iva_pct) || 0]
+      const { rows: itemRows } = await client.query(
+        `insert into compra_item (compra_id, producto_id, bodega_id, cantidad, costo_unitario, iva_pct, fecha_empaque, fecha_vencimiento)
+         values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
+        [compraId, item.producto_id, item.bodega_id, item.cantidad, item.costo_unitario, Number(item.iva_pct) || 0,
+          item.fecha_empaque || null, item.fecha_vencimiento || null]
       );
+      if (item.fecha_vencimiento) {
+        await client.query(
+          `insert into lote_inventario (empresa_id, bodega_id, producto_id, compra_id, compra_item_id, origen, cantidad, fecha_empaque, fecha_vencimiento, creado_por)
+           values ($1, $2, $3, $4, $5, 'compra', $6, $7, $8, $9)`,
+          [empresa_id, item.bodega_id, item.producto_id, compraId, itemRows[0].id, item.cantidad, item.fecha_empaque || null, item.fecha_vencimiento, req.usuario?.sub]
+        );
+      }
       await registrarMovimiento(client, {
         tipo: 'compra',
         producto_id: item.producto_id,
@@ -106,7 +120,7 @@ router.get('/', async (req, res) => {
 
 router.get('/:id', async (req, res) => {
   const { rows } = await pool.query(
-    `select i.cantidad, i.costo_unitario, i.iva_pct, coalesce(p.codigo || ' · ', '') || p.nombre as producto, p.unidad_medida, b.nombre as bodega
+    `select i.cantidad, i.costo_unitario, i.iva_pct, to_char(i.fecha_empaque, 'YYYY-MM-DD') as fecha_empaque, to_char(i.fecha_vencimiento, 'YYYY-MM-DD') as fecha_vencimiento, coalesce(p.codigo || ' · ', '') || p.nombre as producto, p.unidad_medida, b.nombre as bodega
      from compra_item i join producto p on p.id = i.producto_id join bodega b on b.id = i.bodega_id
      where i.compra_id = $1 order by p.nombre`,
     [req.params.id]

@@ -165,6 +165,7 @@ export async function anularCompra(id, motivo, usuario) {
       egresosAnulados.push(p.id);
     }
     const movs = await reversarInventario(client, 'compra', id, usuario);
+    await client.query('update lote_inventario set activo = false where compra_id = $1', [id]);
     if (c.clase === 'gasto') {
       await client.query(`update activo_fijo set activo = false where gasto_item_id in (select id from gasto_item where compra_id = $1)`, [id]);
       await client.query(

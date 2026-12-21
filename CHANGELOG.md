@@ -10,6 +10,26 @@ entrega del día).
 
 ---
 
+## 2026.12.21.2 — Control de vencimientos de la carne
+
+- En Compras, cada línea tiene fecha de empaque y fecha de vencimiento
+  (opcionales; si se pone la de empaque, la de vencimiento es obligatoria y no
+  puede ser anterior). Cada línea con vencimiento crea un lote.
+- Nueva pantalla Vencimientos: lotes que siguen en inventario con su estado
+  (vencido, vence en 10 días o menos, vigente), cantidad, valor y origen;
+  inventario sin fecha; registro de fechas del inventario que ya existía;
+  el administrador puede corregir fechas o quitar un lote del control; Excel.
+- Aviso arriba de todas las pantallas y contador en el menú cuando hay carne
+  vencida o que vence en 10 días o menos.
+- Cómo se calcula: se asume que se vende primero lo que vence primero; la
+  existencia actual de cada producto se reparte entre sus lotes más nuevos.
+  Así ventas, ajustes, notas crédito y traslados no necesitan escoger lote.
+- Al anular una compra sus lotes salen del control.
+- Por qué: pedido del administrador, saber cuándo se vence la carne y que el
+  sistema avise 10 días antes.
+- Migración: `021_lotes_vencimiento.sql` (tabla `lote_inventario`, columnas
+  `fecha_empaque` y `fecha_vencimiento` en `compra_item`).
+
 ## 2026.12.21.1 — Cocina puede desactivar platos
 
 - En Cocina, lista de platos con botón Desactivar / Activar, disponible para
