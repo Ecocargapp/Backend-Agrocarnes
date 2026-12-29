@@ -16,6 +16,17 @@ async function empresasDe(usuarioId) {
   return r;
 }
 
+// Filtro "Empresa" de la barra superior (encabezado X-Empresas: ids separados
+// por coma). Solo reduce lo que se CONSULTA: nunca amplía los permisos y no
+// aplica al guardar, porque un documento puede tocar dos centros de costo.
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+function conFiltro(req, permitidas) {
+  if (req.method !== 'GET') return permitidas;
+  const pedidas = String(req.headers['x-empresas'] || '').split(',').map((e) => e.trim().toLowerCase()).filter((e) => UUID.test(e));
+  const filtro = permitidas ? pedidas.filter((e) => permitidas.includes(e)) : pedidas;
+  return filtro.length ? filtro : permitidas;
+}
+
 export function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
@@ -29,8 +40,9 @@ export function requireAuth(req, res, next) {
   empresasDe(req.usuario.sub).then((u) => {
     if (!u.existe || !u.activo) return res.status(401).json({ error: 'Usuario inactivo' });
     req.usuario.empresas = u.empresas;
-    // Todo lo que siga en esta petición corre con las empresas del usuario.
-    contexto.run({ empresas: u.empresas }, () => next());
+    // Todo lo que siga en esta petición corre con las empresas del usuario
+    // (en consultas, solo la que tenga elegida en el filtro de arriba).
+    contexto.run({ empresas: conFiltro(req, u.empresas) }, () => next());
   }).catch(next);
 }
 

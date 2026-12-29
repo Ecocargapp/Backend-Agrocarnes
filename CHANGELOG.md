@@ -10,6 +10,9 @@ entrega del día).
 
 ---
 
+## 2026.12.29.4 — Filtro por empresa en todas las pantallas
+- Las consultas aceptan el encabezado `X-Empresas` (ids separados por coma) y muestran solo esas empresas, siempre dentro de las que el usuario puede ver. No aplica al guardar.
+
 ## 2026.12.29.3 — Saldos iniciales de arco (Agro Franpabel y D'Monsa)
 - Facturas de venta y cuentas por pagar pendientes al corte se cargan como "saldo inicial": se pueden abonar con recibos y egresos, pero no generan asiento, no van a la DIAN y no salen en los informes de ventas.
 - `scripts/importar-arco.js <empresa> [--aplicar]`: terceros, productos, bodegas, inventario inicial, cartera, cuentas por pagar, asiento de apertura (con la utilidad del año en 3605 y los resultados que arco no ha cerrado en 3705), trabajadores activos y el usuario de la empresa. Se puede repetir.
