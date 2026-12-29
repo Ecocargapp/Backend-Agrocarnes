@@ -10,6 +10,11 @@ entrega del día).
 
 ---
 
+## 2026.12.29.5 — Facturas de proveedores por correo
+- Buzón único de facturas electrónicas: lee el XML, asigna la empresa por el NIT del comprador, descarta duplicados y contabiliza como gasto o inventario según lo aprendido del proveedor (`docs/09-facturas-recibidas.md`). Migración 027.
+- Costo unitario de compras y movimientos con 6 decimales, para que el renglón cuadre al peso con la factura.
+- Dependencias nuevas: imapflow, mailparser, adm-zip, fast-xml-parser. Actualizadas body-parser, qs y semver por seguridad.
+
 ## 2026.12.29.4 — Filtro por empresa en todas las pantallas
 - Las consultas aceptan el encabezado `X-Empresas` (ids separados por coma) y muestran solo esas empresas, siempre dentro de las que el usuario puede ver. No aplica al guardar.
 

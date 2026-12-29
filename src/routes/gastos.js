@@ -15,6 +15,7 @@ import { registrarEgreso } from '../contabilidad/cuentas-pago.js';
 
 export const router = Router();
 
+const malo = (mensaje) => Object.assign(new Error(mensaje), { status: 400 });
 const r2 = (n) => Math.round(Number(n || 0) * 100) / 100;
 
 router.get('/catalogos', async (_req, res) => {
@@ -33,25 +34,25 @@ router.post('/calcular-retenciones', async (req, res) => {
 //         forma_pago, dias_plazo, medio_pago, concepto_retencion,
 //         retefuente?, reteiva?, reteica?   (si no vienen, se calculan)
 //         items: [{ tipo: 'gasto'|'activo_fijo', categoria | clase, descripcion, valor, iva_pct, vida_util_meses? }] }
-router.post('/', async (req, res) => {
-  const b = req.body || {};
+// También la usa facturas-recibidas/ para las facturas que llegan por correo.
+export async function registrarGasto(b, usuarioId) {
   const forma = b.forma_pago === 'credito' ? 'credito' : 'contado';
   if (!b.empresa_id || !b.proveedor_id || !Array.isArray(b.items) || !b.items.length) {
-    return res.status(400).json({ error: 'Faltan empresa, proveedor o renglones del gasto' });
+    throw malo('Faltan empresa, proveedor o renglones del gasto');
   }
   const items = [];
   for (const it of b.items) {
     const valor = r2(it.valor);
-    if (!(valor > 0)) return res.status(400).json({ error: 'Cada renglón necesita un valor mayor que cero' });
+    if (!(valor > 0)) throw malo('Cada renglón necesita un valor mayor que cero');
     if (it.tipo === 'activo_fijo') {
       const clase = CLASES_ACTIVO[it.clase];
-      if (!clase) return res.status(400).json({ error: 'Clase de activo fijo no válida' });
-      if (!it.descripcion?.trim()) return res.status(400).json({ error: 'Describe el activo fijo (ej. Nevera vertical 2 puertas)' });
+      if (!clase) throw malo('Clase de activo fijo no válida');
+      if (!it.descripcion?.trim()) throw malo('Describe el activo fijo (ej. Nevera vertical 2 puertas)');
       const vida = it.vida_util_meses === undefined || it.vida_util_meses === '' ? clase.vida_util_meses : Number(it.vida_util_meses);
       items.push({ tipo: 'activo_fijo', categoria: it.clase, cuenta: clase.cuenta, descripcion: it.descripcion.trim(), valor, iva_pct: Number(it.iva_pct) || 0, vida });
     } else {
       const cat = CATEGORIAS_GASTO[it.categoria];
-      if (!cat) return res.status(400).json({ error: 'Categoría de gasto no válida' });
+      if (!cat) throw malo('Categoría de gasto no válida');
       items.push({ tipo: 'gasto', categoria: it.categoria, cuenta: cat.cuenta, descripcion: it.descripcion?.trim() || cat.nombre, valor, iva_pct: Number(it.iva_pct) || 0 });
     }
   }
@@ -64,20 +65,20 @@ router.post('/', async (req, res) => {
     c: b.reteica === undefined || b.reteica === '' ? calc.reteica : r2(b.reteica),
   };
   const total = r2(subtotal + iva - ret.f - ret.i - ret.c); // neto a pagar al proveedor
-  if (total < 0) return res.status(400).json({ error: 'Las retenciones no pueden superar el valor del gasto' });
+  if (total < 0) throw malo('Las retenciones no pueden superar el valor del gasto');
 
   const client = await pool.connect();
   let compraId; let pagoId = null; let egreso = null;
   try {
     await client.query('begin');
     const venc = forma === 'credito'
-      ? new Date(Date.parse(b.fecha || new Date().toISOString().slice(0, 10)) + (Number(b.dias_plazo) || 30) * 864e5).toISOString().slice(0, 10)
+      ? b.fecha_vencimiento || new Date(Date.parse(b.fecha || new Date().toISOString().slice(0, 10)) + (Number(b.dias_plazo) || 30) * 864e5).toISOString().slice(0, 10)
       : null;
     const { rows } = await client.query(
       `insert into compra (empresa_id, proveedor_id, numero_factura_proveedor, fecha, total, forma_pago, fecha_vencimiento, saldo, creado_por,
                            clase, subtotal, iva, concepto_retencion, retefuente, reteiva, reteica, descripcion)
        values ($1, $2, $3, coalesce($4, current_date), $5, $6, $7, $8, $9, 'gasto', $10, $11, $12, $13, $14, $15, $16) returning id, fecha`,
-      [b.empresa_id, b.proveedor_id, b.numero_factura_proveedor || null, b.fecha || null, total, forma, venc, forma === 'credito' ? total : 0, req.usuario?.sub,
+      [b.empresa_id, b.proveedor_id, b.numero_factura_proveedor || null, b.fecha || null, total, forma, venc, forma === 'credito' ? total : 0, usuarioId,
         subtotal, iva, b.concepto_retencion || 'ninguna', ret.f, ret.i, ret.c, b.descripcion || null]
     );
     compraId = rows[0].id;
@@ -98,20 +99,24 @@ router.post('/', async (req, res) => {
       egreso = await registrarEgreso(client, {
         empresa_id: b.empresa_id, tercero_id: b.proveedor_id, fecha: b.fecha, medio_pago: b.medio_pago || 'efectivo', cuenta_pago_id: b.cuenta_pago_id,
         referencia: b.referencia_pago, notas: `Gasto de contado ${b.numero_factura_proveedor || ''} ${b.descripcion || ''}`.trim(),
-        aplicaciones: [{ compra_id: compraId, valor: total }], creado_por: req.usuario?.sub,
+        aplicaciones: [{ compra_id: compraId, valor: total }], creado_por: usuarioId,
       });
       pagoId = egreso.id;
     }
     await client.query('commit');
   } catch (err) {
     await client.query('rollback');
-    return res.status(400).json({ error: err.message });
+    throw malo(err.message);
   } finally {
     client.release();
   }
   await contabilizar('compra', compraId);
   if (pagoId) await contabilizar('pago_proveedor', pagoId);
-  res.status(201).json({ id: compraId, subtotal, iva, retefuente: ret.f, reteiva: ret.i, reteica: ret.c, total, retencion_calculada: calc, egreso });
+  return { id: compraId, subtotal, iva, retefuente: ret.f, reteiva: ret.i, reteica: ret.c, total, retencion_calculada: calc, egreso };
+}
+
+router.post('/', async (req, res) => {
+  res.status(201).json(await registrarGasto(req.body || {}, req.usuario?.sub));
 });
 
 router.get('/', async (req, res) => {

@@ -8,6 +8,8 @@ import { requireAuth, requireRole, requireAdminGeneral } from './middleware/auth
 import { iniciarJobDian } from './dian/cliente.js';
 import { iniciarJobNotasCredito } from './dian/notas.js';
 import { router as authRouter } from './routes/auth.js';
+import { router as facturasRecibidasRouter } from './routes/facturas-recibidas.js';
+import { iniciarBuzonFacturas } from './facturas-recibidas/buzon.js';
 import { router as empresasRouter } from './routes/empresas.js';
 import { router as productosRouter } from './routes/productos.js';
 import { router as inventarioRouter } from './routes/inventario.js';
@@ -72,6 +74,7 @@ app.use('/recetas', requireAuth, recetasRouter);
 app.use('/cartera', requireAuth, carteraRouter);
 app.use('/notas-credito', requireAuth, notasCreditoRouter);
 app.use('/gastos', requireAuth, gastosRouter);
+app.use('/facturas-recibidas', requireAuth, facturasRecibidasRouter);
 app.use('/informes', requireAuth, informesRouter);
 app.use('/cuentas-pago', requireAuth, cuentasPagoRouter);
 app.use('/nomina', requireAuth, requireRole('admin'), nominaRouter);
@@ -94,5 +97,6 @@ app.listen(port, () => {
     iniciarJobDian();
     iniciarJobNotasCredito();
   }
+  if (process.env.BUZON_FACTURAS_JOB !== 'off') iniciarBuzonFacturas();
   if (process.env.REPORTE_PEDIDOS_JOB !== 'off') iniciarReportePedidos();
 });
