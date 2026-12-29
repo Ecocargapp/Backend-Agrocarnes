@@ -32,7 +32,7 @@ Toda versión desplegada corresponde a un commit identificable en GitHub
 
 | Qué | Cómo | Dónde | Retención |
 | --- | --- | --- | --- |
-| Base de datos | `pg_dump` comprimido, diario 02:30 (cron), `scripts/respaldo-bd.sh` | `/var/backups/agrocarnes/agrocarnes-AAAAMMDD-HHMMSS.sql.gz` (permisos 600) | 30 días |
+| Base de datos | `pg_dump` como el usuario `postgres` (lee todas las empresas pese a Row Level Security), comprimido, diario 02:30 (cron), `scripts/respaldo-bd.sh` | `/var/backups/agrocarnes/agrocarnes-AAAAMMDD-HHMMSS.sql.gz` (permisos 600) | 30 días |
 | Código y documentación | Git, en GitHub | github.com/Ecocargapp | Permanente (historial completo) |
 | Configuración (`.env`, nginx, certificados) | Manual | Servidor | — |
 

@@ -10,6 +10,15 @@ entrega del día).
 
 ---
 
+## 2026.12.29.3 — Respaldo diario de nuevo funcionando
+
+- `scripts/respaldo-bd.sh` corre `pg_dump` como el usuario `postgres`: desde
+  el aislamiento por empresa (migración 023) el usuario de la app no puede
+  volcar las tablas y el respaldo fallaba.
+- Escribe a un archivo temporal, verifica el gzip y solo entonces lo deja con
+  su nombre final; si falla no queda un respaldo a medias.
+- Por qué: el respaldo de las 02:30 fallaba desde el 29 de diciembre.
+
 ## 2026.12.29.2 — Cada usuario ve solo sus empresas; recepción de datos de arco
 
 - Aislamiento por empresa con Row Level Security de PostgreSQL: cada usuario
