@@ -530,11 +530,11 @@ function renderMed(){
   <input data-f="nombre" aria-label="Nombre" value="${esc(m.nombre)}">
   <select data-f="cat" aria-label="Categoría">${CATS.map(c=>`<option ${c===m.cat?'selected':''}>${c}</option>`).join('')}</select>
   <input data-f="precio" aria-label="Precio" inputmode="numeric" value="${esc(m.precio)}">
-  <input data-f="costo" aria-label="Costo" placeholder="Costo" inputmode="numeric" value="${esc(m.costo??'')}">
+  <input data-f="costo" aria-label="Costo" placeholder="Costo" inputmode="numeric" value="${esc(m.costo??'')}" ${m.costoCorte?`readonly title="Sale del precio de venta de ${esc(m.costoCorte)} en Agrocarnes"`:''}>
   <input data-f="desc" aria-label="Descripción" placeholder="Descripción corta" value="${esc(m.desc||'')}">
   <input data-f="gramaje" aria-label="Gramaje" placeholder="Gramaje" value="${esc(m.gramaje||'')}">
   <button class="ghost" data-del="${esc(m.id)}">Borrar</button>
-  <div class="opts"><label><input type="checkbox" data-f="activo" ${m.activo!==false?'checked':''}> Disponible hoy</label><label><input type="checkbox" data-f="acomp" ${m.acomp?'checked':''}> Pregunta acompañante</label><label><input type="checkbox" data-f="termino" ${m.termino?'checked':''}> Pregunta término</label></div></div>`).join(''):'<div class="empty">El menú está vacío. Usa Agregar plato.</div>';
+  <div class="opts"><label><input type="checkbox" data-f="activo" ${m.activo!==false?'checked':''}> Disponible hoy</label><label><input type="checkbox" data-f="acomp" ${m.acomp?'checked':''}> Pregunta acompañante</label><label><input type="checkbox" data-f="termino" ${m.termino?'checked':''}> Pregunta término</label>${m.costoCorte?`<span class="note">Costo con el precio de venta de ${esc(m.costoCorte)} en Agrocarnes</span>`:''}</div></div>`).join(''):'<div class="empty">El menú está vacío. Usa Agregar plato.</div>';
 }
 $('#medit').addEventListener('change',async e=>{
   const el=e.target,row=el.closest('.med');if(!row||!el.dataset.f)return;

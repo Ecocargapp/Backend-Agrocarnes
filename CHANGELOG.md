@@ -47,6 +47,17 @@ entrega del día).
 - Migración: `021_lotes_vencimiento.sql` (tabla `lote_inventario`, columnas
   `fecha_empaque` y `fecha_vencimiento` en `compra_item`).
 
+## 2026.12.29.2 — Costo de los platos con el precio de venta de Agrocarnes
+
+- El costo de la carne de los platos de corte sale del precio de venta del
+  corte en el software de Agrocarnes × el gramaje, con el corte que tenga
+  existencia (punta de anca estancia o económica; pechuga amarilla o PECHUGA).
+  Chuzos, punta de anca de cerdo y picadas siguen con costo fijo.
+- El editor del menú muestra de qué corte sale el costo.
+- Script para poner el costo vigente en los pedidos guardados.
+- Por qué: el administrador pidió costear con el precio de venta de la carnicería.
+- Migración 025: columna `costo_regla` en `pedidos_menu`.
+
 ## 2026.12.29.1 — Ajustes de la app de pedidos y liquidación diaria
 
 - Menú con botones − y + en cada plato, gramaje, texto de Parrilla (ensalada y

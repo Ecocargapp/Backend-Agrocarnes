@@ -11,6 +11,7 @@ import { pool } from '../db/pool.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { enviarReporte, destinatarios } from '../pedidos/reporte.js';
 import { avisarPedidoNuevo } from '../pedidos/aviso.js';
+import { costosVigentes } from '../pedidos/costos.js';
 
 const CATS = ['Parrilla', 'Picadas', 'Adiciones', 'Bebidas'];
 const ACOMP = ['Papa francesa', 'Papa al vapor'];
@@ -66,7 +67,11 @@ router.use(express.static(WEB, { setHeaders: (res) => res.set('Cache-Control', '
 
   const menuPublico = m => ({ id: m.id, nombre: m.nombre, cat: m.cat, precio: m.precio, desc: m.descr, gramaje: m.gramaje || '', activo: m.activo, acomp: m.acomp, termino: m.termino, orden: m.orden });
   // El costo de los platos solo lo ve el administrador.
-  const menuStaff = (m, rol) => (rol === 'admin' ? { ...menuPublico(m), costo: m.costo ?? null } : menuPublico(m));
+  // c = { costo, corte } vigente (costosVigentes); corte dice de qué corte de Agrocarnes sale el costo.
+  const menuStaff = (m, rol, c) => (rol === 'admin'
+    ? { ...menuPublico(m), costo: c ? c.costo : (m.costo ?? null), costoFijo: m.costo ?? null, costoCorte: c?.corte || null }
+    : menuPublico(m));
+  const unoStaff = async (m, rol) => menuStaff(m, rol, rol === 'admin' ? (await costosVigentes([m])).get(m.id) : null);
   // Cada línea del pedido guarda el costo del plato al momento de pedirlo; nunca se devuelve fuera de la liquidación.
   const sinCosto = items => (items || []).map(({ costo, ...i }) => i);
   const pedidoCaja = p => ({
@@ -104,6 +109,7 @@ router.use(express.static(WEB, { setHeaders: (res) => res.set('Cache-Control', '
       const ids = [...new Set(pedidos.map(i => Number(i.id)).filter(Number.isInteger))];
       const { rows: menu } = await c.query('SELECT * FROM pedidos_menu WHERE id = ANY($1) AND activo', [ids]);
       const porId = new Map(menu.map(m => [m.id, m]));
+      const costos = await costosVigentes(menu);
       const items = [];
       for (const i of pedidos) {
         const m = porId.get(Number(i.id));
@@ -114,7 +120,7 @@ router.use(express.static(WEB, { setHeaders: (res) => res.set('Cache-Control', '
           acomp: m.acomp ? (ACOMP.includes(i.acomp) ? i.acomp : ACOMP[0]) : '',
           termino: m.termino ? (TERM.includes(i.termino) ? i.termino : TERM[0]) : '',
           nota: txt(i.nota, 200),
-          costo: m.costo ?? null,
+          costo: costos.get(m.id)?.costo ?? null,
         });
       }
       const total = items.reduce((s, i) => s + i.precio * i.cant, 0);
@@ -217,7 +223,8 @@ router.use(express.static(WEB, { setHeaders: (res) => res.set('Cache-Control', '
   staff.get('/menu', async (req, res, next) => {
     try {
       const { rows } = await pool.query('SELECT * FROM pedidos_menu ORDER BY orden, id');
-      res.set('Cache-Control', 'no-store').json(rows.map(m => menuStaff(m, req.usuario.rol)));
+      const costos = req.usuario.rol === 'admin' ? await costosVigentes(rows) : new Map();
+      res.set('Cache-Control', 'no-store').json(rows.map(m => menuStaff(m, req.usuario.rol, costos.get(m.id))));
     } catch (e) { next(e); }
   });
 
@@ -225,7 +232,7 @@ router.use(express.static(WEB, { setHeaders: (res) => res.set('Cache-Control', '
     try {
       const { rows } = await pool.query(
         `INSERT INTO pedidos_menu (nombre, cat, precio, activo, acomp) VALUES ('Plato nuevo','Parrilla',0,false,true) RETURNING *`);
-      res.status(201).json(menuStaff(rows[0], 'admin'));
+      res.status(201).json(await unoStaff(rows[0], 'admin'));
     } catch (e) { next(e); }
   });
 
@@ -244,7 +251,7 @@ router.use(express.static(WEB, { setHeaders: (res) => res.set('Cache-Control', '
       if (!set.length) return res.status(400).json({ error: 'Nada que cambiar.' });
       const { rows } = await pool.query(`UPDATE pedidos_menu SET ${set.join(', ')}, actualizado=now() WHERE id=$1 RETURNING *`, val);
       if (!rows[0]) return res.status(404).json({ error: 'Plato no encontrado.' });
-      res.json(menuStaff(rows[0], 'admin'));
+      res.json(await unoStaff(rows[0], 'admin'));
     } catch (e) { next(e); }
   });
 
@@ -256,7 +263,7 @@ router.use(express.static(WEB, { setHeaders: (res) => res.set('Cache-Control', '
       const { rows } = await pool.query('UPDATE pedidos_menu SET activo=$2, actualizado=now() WHERE id=$1 RETURNING *', [req.params.id, activo]);
       if (!rows[0]) return res.status(404).json({ error: 'Plato no encontrado.' });
       console.log(`[menu] ${req.usuario.email || req.usuario.sub} ${activo ? 'activó' : 'desactivó'} "${rows[0].nombre}"`);
-      res.json(menuStaff(rows[0], req.usuario.rol));
+      res.json(await unoStaff(rows[0], req.usuario.rol));
     } catch (e) { next(e); }
   });
 
@@ -276,8 +283,9 @@ router.use(express.static(WEB, { setHeaders: (res) => res.set('Cache-Control', '
       const { rows: otros } = await pool.query(
         `SELECT count(*) FILTER (WHERE estado='rechazado')::int AS rechazados, count(*) FILTER (WHERE estado='pendiente')::int AS pendientes
            FROM pedidos WHERE fecha = $1`, [fecha]);
-      const { rows: menu } = await pool.query('SELECT id, costo FROM pedidos_menu');
-      const costoActual = new Map(menu.map(m => [m.id, m.costo]));
+      const { rows: menu } = await pool.query('SELECT id, costo, costo_regla FROM pedidos_menu');
+      const vig = await costosVigentes(menu);
+      const costoActual = new Map([...vig].map(([id, c]) => [id, c.costo]));
       const platos = new Map();
       const porMedio = {};
       let ventas = 0;

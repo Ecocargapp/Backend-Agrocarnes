@@ -96,9 +96,20 @@ Para el día elegido muestra las ventas de los pedidos pagados, el costo de la
 carne de cada plato y la utilidad sobre la carne, plato por plato y en total,
 con el margen y lo vendido por medio de pago. `GET /pedidos/api/staff/liquidacion?fecha=AAAA-MM-DD`.
 
-- El costo de cada plato está en `pedidos_menu.costo` (pesos por porción), se
-  edita en Caja → Menú y precios y solo lo ve el administrador. Los costos no
-  se guardan en este repositorio: se cargan en el servidor.
+- El costo de la carne de un plato sale de una de dos fuentes:
+  - **Regla por corte** (`pedidos_menu.costo_regla`, migración 025): precio de
+    venta del corte en el software de Agrocarnes × la cantidad del plato
+    (kg o unidades). La regla trae una lista de cortes en orden de preferencia
+    y se usa el primero que tenga existencia; si ninguno tiene, el último. Así
+    la punta de anca usa la estancia cuando hay y si no la económica, y la
+    pechuga usa la amarilla cuando hay y si no la PECHUGA. Ver
+    `src/pedidos/costos.js`.
+  - **Costo fijo** (`pedidos_menu.costo`) para los platos sin regla; se edita
+    en Caja → Menú y precios. Los valores no se guardan en este repositorio.
+- Solo el administrador ve los costos. La lectura de los cortes de Agrocarnes
+  se hace sin el filtro de empresa del usuario, solo para calcular el costo.
+- `node scripts/costos-pedidos-pasados.js [desde]` pone el costo vigente en
+  los pedidos ya guardados; se corre una vez cuando cambia la forma de costear.
 - Cada línea del pedido guarda el costo del plato al pedirse, para que un
   cambio de costo no altere días pasados. Ese dato nunca sale al cliente ni a
   la caja. Pedidos anteriores a los costos usan el costo actual.
