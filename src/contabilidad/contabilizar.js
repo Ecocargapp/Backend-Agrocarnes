@@ -115,6 +115,7 @@ export async function contabilizarVenta(client, id) {
   );
   const f = rows[0];
   if (!f) return;
+  if (f.saldo_inicial) return borrar(client, 'factura_venta', id); // la apertura ya trae el saldo de 1305
   if (f.estado === 'anulada') {
     // Anulada localmente (sin nota crédito): la venta no existió. Si se anuló
     // con nota crédito, el asiento de la venta se conserva y la nota lo reversa.
@@ -187,6 +188,7 @@ export async function contabilizarCompra(client, id) {
   const { rows } = await client.query('select * from compra where id = $1', [id]);
   const c = rows[0];
   if (!c) return;
+  if (c.saldo_inicial) return borrar(client, 'compra', id); // la apertura ya trae el saldo de 2205/2335
   if (c.estado === 'anulado') return borrar(client, 'compra', id);
   const lineas = [];
   const esGasto = c.clase === 'gasto';

@@ -133,7 +133,7 @@ router.get('/iva', async (req, res) => {
             sum(i.cantidad * i.precio_unitario / (1 + p.impuesto_pct / 100)) as base,
             sum(i.cantidad * i.precio_unitario - i.cantidad * i.precio_unitario / (1 + p.impuesto_pct / 100)) as impuesto_valor
      from factura_venta f join factura_venta_item i on i.factura_venta_id = f.id join producto p on p.id = i.producto_id
-     where f.estado <> 'anulada' and (f.fecha at time zone 'America/Bogota')::date between $1 and $2 ${we}
+     where f.estado <> 'anulada' and not f.saldo_inicial and (f.fecha at time zone 'America/Bogota')::date between $1 and $2 ${we}
      group by 1, 2 order by 1, 2`, params
   );
   const ivaGenerado = cre(s, '240801');
@@ -209,7 +209,7 @@ router.get('/ventas-cliente', async (req, res) => {
             sum(f.total) filter (where f.forma_pago = 'credito') as credito,
             sum(f.saldo) as saldo
      from factura_venta f left join tercero t on t.id = f.cliente_id
-     where f.estado <> 'anulada' and not coalesce(f.venta_interna, false)
+     where f.estado <> 'anulada' and not f.saldo_inicial and not coalesce(f.venta_interna, false)
        and (f.fecha at time zone 'America/Bogota')::date between $1 and $2 ${w}
      group by 1, 2, 3, 4 order by 1, total desc`, params
   );
@@ -251,7 +251,7 @@ router.get('/ventas-vendedor', async (req, res) => {
     `select f.id, f.consecutivo, (f.fecha at time zone 'America/Bogota')::date as dia, f.forma_pago, f.total, f.saldo,
             f.vendedor_id, coalesce(t.nombre, 'Consumidor final') as cliente, e.nombre as empresa, ${baseFactura} as base
      from factura_venta f join empresa e on e.id = f.empresa_id left join tercero t on t.id = f.cliente_id
-     where f.estado <> 'anulada' and not coalesce(f.venta_interna, false)
+     where f.estado <> 'anulada' and not f.saldo_inicial and not coalesce(f.venta_interna, false)
        and (f.fecha at time zone 'America/Bogota')::date between $1 and $2 ${w}
      order by f.fecha`, params
   );
@@ -261,7 +261,7 @@ router.get('/ventas-vendedor', async (req, res) => {
     `select n.consecutivo, (n.fecha at time zone 'America/Bogota')::date as dia, n.total, f.vendedor_id, f.consecutivo as factura,
             case when f.total > 0 then n.total * ${baseFactura} / f.total else 0 end as base
      from nota_credito n join factura_venta f on f.id = n.factura_venta_id
-     where f.estado <> 'anulada' and not coalesce(f.venta_interna, false)
+     where f.estado <> 'anulada' and not f.saldo_inicial and not coalesce(f.venta_interna, false)
        and (n.fecha at time zone 'America/Bogota')::date between $1 and $2 ${w}`, params
   );
   const { rows: vendedores } = await pool.query('select id, nombre, documento, comision_pct from vendedor');
@@ -318,7 +318,7 @@ router.get('/venta-diaria', async (req, res) => {
               (select r.medio_pago from recibo_caja_aplicacion a join recibo_caja r on r.id = a.recibo_caja_id
                where a.factura_venta_id = f.id order by r.creado_en limit 1) as medio
        from factura_venta f
-       where f.estado <> 'anulada' and (f.fecha at time zone 'America/Bogota')::date between $1 and $2 ${we}
+       where f.estado <> 'anulada' and not f.saldo_inicial and (f.fecha at time zone 'America/Bogota')::date between $1 and $2 ${we}
      )
      select dia,
             count(*) filter (where not venta_interna)::int as facturas,
