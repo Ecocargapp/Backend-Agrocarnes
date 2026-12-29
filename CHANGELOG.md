@@ -10,6 +10,23 @@ entrega del día).
 
 ---
 
+## 2026.12.29.2 — Cada usuario ve solo sus empresas; recepción de datos de arco
+
+- Aislamiento por empresa con Row Level Security de PostgreSQL: cada usuario
+  tiene una lista de empresas permitidas (Usuarios → "Empresas que ve"); la
+  base de datos solo le devuelve y le deja escribir filas de esas empresas
+  (productos, bodegas, inventario, ventas, compras, gastos, cartera, bancos,
+  contabilidad, nómina, informes). Sin lista = ve todas (administrador general).
+  Terceros y plan de cuentas siguen compartidos.
+- Usuarios y reconstruir contabilidad quedan solo para el administrador general.
+  Caja y Cocina (pedidos) solo para usuarios con acceso al Restaurante.
+- Los errores de rutas ya no reinician el servidor (express-async-errors): se
+  responden como error y el proceso sigue.
+- Recepción temporal de informes de arco365 (/importacion-arco, protegida con
+  clave en el .env) para migrar D'Monsa y Agro Franpabel.
+- Por qué: D'Monsa y Agro Franpabel entran al sistema y tienen socios distintos.
+- Migraciones: `023_aislamiento_empresas.sql`, `024_importacion_arco.sql`.
+
 ## 2026.12.21.2 — Control de vencimientos de la carne
 
 - En Compras, cada línea tiene fecha de empaque y fecha de vencimiento

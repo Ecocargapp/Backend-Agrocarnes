@@ -4,7 +4,7 @@
 // empresa_id vacío = consolidado de todas las empresas (centros de costo).
 import { Router } from 'express';
 import { pool } from '../db/pool.js';
-import { requireRole } from '../middleware/auth.js';
+import { requireRole, requireAdminGeneral } from '../middleware/auth.js';
 import { reconstruirContabilidad, depreciacionAlDia } from '../contabilidad/contabilizar.js';
 import { auxiliar, nombreNivel, NIVELES } from '../contabilidad/puc.js';
 
@@ -506,7 +506,7 @@ router.delete('/asientos-manuales/:id', requireRole('admin'), async (req, res) =
 });
 
 // Vuelve a generar todos los asientos automáticos desde los documentos.
-router.post('/reconstruir', requireRole('admin'), async (_req, res) => {
+router.post('/reconstruir', requireAdminGeneral, async (_req, res) => {
   try {
     res.json(await reconstruirContabilidad());
   } catch (err) {

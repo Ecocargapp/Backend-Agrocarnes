@@ -1,8 +1,10 @@
 import 'dotenv/config';
 import express from 'express';
+// Errores de rutas async: van al manejador de errores (500) en vez de tumbar el proceso.
+import 'express-async-errors';
 import cors from 'cors';
 
-import { requireAuth, requireRole } from './middleware/auth.js';
+import { requireAuth, requireRole, requireAdminGeneral } from './middleware/auth.js';
 import { iniciarJobDian } from './dian/cliente.js';
 import { iniciarJobNotasCredito } from './dian/notas.js';
 import { router as authRouter } from './routes/auth.js';
@@ -28,6 +30,7 @@ import { router as usuariosRouter } from './routes/usuarios.js';
 import { router as bancosRouter } from './routes/bancos.js';
 import { router as vendedoresRouter } from './routes/vendedores.js';
 import { router as pedidosRouter } from './routes/pedidos.js';
+import { router as importacionArcoRouter } from './routes/importacion-arco.js';
 import { iniciarReportePedidos } from './pedidos/reporte.js';
 
 const app = express();
@@ -40,7 +43,7 @@ app.use(cors({
 // El logo de Factus llega en base64 (hasta ~270 KB); los extractos bancarios, hasta 15 MB.
 const json1mb = express.json({ limit: '1mb' });
 // /pedidos lee su propio cuerpo (comprobante de pago en base64, hasta ~1.3 MB).
-app.use((req, res, next) => (req.path.startsWith('/bancos') || req.path.startsWith('/pedidos') ? next() : json1mb(req, res, next)));
+app.use((req, res, next) => (req.path.startsWith('/bancos') || req.path.startsWith('/pedidos') || req.path.startsWith('/importacion-arco') ? next() : json1mb(req, res, next)));
 
 app.get('/health', (_req, res) => res.json({ ok: true, servicio: 'agrocarnes-api' }));
 
@@ -48,6 +51,9 @@ app.use('/auth', authRouter);
 
 // Pedidos del restaurante: página pública del QR + API; Caja y Cocina usan la sesión de Agrocarnes.
 app.use('/pedidos', pedidosRouter);
+
+// Migración desde arco365 (clave en el .env; ver routes/importacion-arco.js).
+app.use('/importacion-arco', importacionArcoRouter);
 
 // Todo lo demás requiere sesión iniciada.
 app.use('/empresas', requireAuth, empresasRouter);
@@ -69,10 +75,14 @@ app.use('/gastos', requireAuth, gastosRouter);
 app.use('/informes', requireAuth, informesRouter);
 app.use('/cuentas-pago', requireAuth, cuentasPagoRouter);
 app.use('/nomina', requireAuth, requireRole('admin'), nominaRouter);
-app.use('/usuarios', requireAuth, requireRole('admin'), usuariosRouter);
+app.use('/usuarios', requireAuth, requireAdminGeneral, usuariosRouter);
 app.use('/bancos', express.json({ limit: '15mb' }), requireAuth, requireRole('admin'), bancosRouter);
 
 app.use((err, _req, res, _next) => {
+  // 42501: la política de Row Level Security rechazó la fila (otra empresa).
+  if (err.code === '42501') return res.status(403).json({ error: 'No tienes acceso a esa empresa' });
+  if (err.code === '22P02') return res.status(400).json({ error: 'Identificador inválido' });
+  if (err.status && err.status < 500) return res.status(err.status).json({ error: err.message });
   console.error(err);
   res.status(500).json({ error: 'Error interno' });
 });

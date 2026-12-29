@@ -157,6 +157,15 @@ router.use(express.static(WEB, { setHeaders: (res) => res.set('Cache-Control', '
 
   const staff = express.Router();
   staff.use(requireAuth);
+  // Caja y Cocina son del Restaurante: un usuario limitado a otras empresas no entra.
+  staff.use(async (req, res, next) => {
+    if (!req.usuario.empresas) return next();
+    try {
+      const { rows } = await pool.query("select 1 from empresa where nombre ilike 'restaurante%' limit 1");
+      if (!rows.length) return res.status(403).json({ error: 'Tu usuario no tiene acceso al Restaurante' });
+      next();
+    } catch (e) { next(e); }
+  });
   const soloAdmin = requireRole('admin');
 
   staff.get('/ping', (req, res) => res.json({ ok: true, rol: req.usuario.rol }));
