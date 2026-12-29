@@ -42,6 +42,14 @@ label{font-size:14px;color:var(--muted);display:block}
 .item:hover{border-color:var(--line)}
 .item h3{font-size:26px}
 .item p{margin:0;font-size:14px;color:var(--muted);font-weight:400;flex:1}
+.item .gr{font-size:15px;color:var(--ink);font-weight:600}
+.item .foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item .qty span{min-width:22px;text-align:center;font-weight:700;font-size:18px}
+.item.en{border-color:var(--red)}
+.catnote{grid-column:1/-1;margin:0 0 4px;padding:10px 14px;border-radius:12px;background:var(--card);font-weight:600}
+.pobs{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--bg);border-left:4px solid #f2b14d}
+.liq td.neg{color:#ff8a98}
+.dispo .kp{border-bottom:1px solid var(--line)}
 .item .pr{font-size:22px;font-weight:700;color:var(--red);font-family:"Barlow Condensed",sans-serif}
 .cart{position:sticky;top:12px;background:var(--card);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 100px);overflow:auto}
 .cart h2{font-size:30px}
@@ -104,7 +112,7 @@ table{border-collapse:collapse;width:100%}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{font-size:14px;color:var(--muted);font-weight:600}
 td.num{text-align:right;white-space:nowrap}
-.med{display:grid;grid-template-columns:minmax(0,2fr) 150px 130px minmax(0,2fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.med{display:grid;grid-template-columns:minmax(0,2fr) 140px 110px 110px minmax(0,1.6fr) 110px auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .med .opts{display:flex;gap:12px;flex-wrap:wrap;grid-column:1/-1;font-size:14px}
 .med .opts label{display:flex;gap:6px;align-items:center;color:var(--ink)}
 .med .opts input{width:22px;height:22px;min-height:0}
@@ -195,7 +203,7 @@ body[data-v=pedido] .top nav{display:none}
         <div id="lines"><div class="empty">Toca un plato para agregarlo.</div></div>
         <div class="tot"><span>Total</span><span class="big" id="total">$ 0</span></div>
         <div><label for="nombre">Tu nombre <span class="req">(obligatorio, así te llamamos cuando esté listo)</span></label><input id="nombre" autocomplete="given-name" maxlength="60" required placeholder="Ej: Camila"><p class="note" id="nombre-err" hidden style="color:#ff8a98;margin:4px 0 0">Escribe tu nombre para seguir.</p></div>
-        <div><label for="coment">Comentarios del pedido (opcional)</label><textarea id="coment" rows="2" maxlength="300" placeholder="Ej: la carne de los dos platos bien asada, sin hielo"></textarea></div>
+        <div><label for="coment">Observaciones (opcional)</label><textarea id="coment" rows="2" maxlength="300" placeholder="Ej: servir a la 1:00 pm o recojo a las 12:30. La carne de los dos platos bien asada."></textarea><p class="note" style="margin:4px 0 0">Indica a qué hora quieres que te sirvamos o que pasas a recoger.</p></div>
         <div class="seg" id="donde">
           <button data-v="aqui" class="on">Para comer aquí</button>
           <button data-v="llevar">Para llevar</button>
@@ -213,6 +221,7 @@ body[data-v=pedido] .top nav{display:none}
           <div>Código de tu pedido <span class="code" id="p-code">—</span></div>
           <p class="note" style="margin:0">Si puedes, escribe tu nombre en la descripción de la transferencia.</p>
           <div id="p-resumen" class="note"></div>
+          <div id="p-obs" class="pobs"></div>
         </div>
         <div class="panel">
           <h2>¿Cómo vas a pagar?</h2>
@@ -226,7 +235,6 @@ body[data-v=pedido] .top nav{display:none}
             <img id="qr" class="qr" alt="Código QR para pagar" hidden>
             <p style="margin:14px 0 6px;font-weight:600">Cuando pagues, sube el pantallazo del comprobante</p>
             <label class="photo" id="photoBox" for="foto"><span id="photoTxt">Subir pantallazo o foto del comprobante</span><img id="photoPrev" alt="" hidden><input type="file" id="foto" accept="image/*"></label>
-            <label class="chk"><input type="checkbox" id="wa"> <span>Prefiero enviarlo al WhatsApp <b id="waNum">310 431 9697</b></span></label>
           </div>
           <div id="m-efec" hidden><p style="margin:0;font-size:18px">Envía el pedido y acércate a la caja con el código. Te damos el turno cuando pagues.</p></div>
           <div id="p-err" class="err" hidden></div>
@@ -244,11 +252,21 @@ body[data-v=pedido] .top nav{display:none}
     <div class="tabs" id="ctabs">
       <button data-t="pend" class="on">Pagos por confirmar</button>
       <button data-t="hoy">Pedidos de hoy</button>
+      <button data-t="disp">Platos disponibles</button>
+      <button data-t="liq">Liquidación del día</button>
       <button data-t="menu">Menú y precios</button>
       <button data-t="datos">Datos de pago</button>
     </div>
     <div id="c-pend"></div>
     <div id="c-hoy" hidden></div>
+    <div id="c-disp" hidden class="dispo">
+      <p class="note">Un plato desactivado deja de salir en el menú de los clientes. Lo puede cambiar el chef o el administrador.</p>
+      <div id="disp-list"></div>
+    </div>
+    <div id="c-liq" hidden class="liq">
+      <div class="row" style="align-items:end;margin-bottom:12px;flex-wrap:wrap"><div style="flex:0 0 200px"><label for="liq-f">Día</label><input type="date" id="liq-f"></div><p class="note" style="flex:3;margin:0">Ventas de los pedidos pagados menos el costo de la carne de cada plato. No descuenta papa, ensalada, gastos del local, nómina ni arriendo.</p></div>
+      <div id="liq-out"><div class="empty">Cargando…</div></div>
+    </div>
     <div id="c-menu" hidden>
       <div class="row" style="margin-bottom:10px;flex-wrap:wrap"><p class="note" style="flex:3;margin:0">Cada cambio se guarda solo al salir del campo. Un plato apagado no aparece en el menú del cliente.</p><button class="pri" id="addItem" style="flex:0 0 auto">Agregar plato</button></div>
       <div id="medit"></div>
@@ -325,10 +343,20 @@ function renderMenu(){
   if(!cs.includes(cat)&&cs.length)cat=cs[0];
   $('#cats').innerHTML=cs.map(c=>`<button data-c="${esc(c)}" class="${c===cat?'on':''}">${esc(c)}</button>`).join('');
   const its=act.filter(m=>m.cat===cat);
-  $('#items').innerHTML=its.length?its.map(m=>`<button class="item" data-id="${esc(m.id)}"><h3>${esc(m.nombre)}</h3><p>${esc(m.desc||'')}</p><span class="pr">${fmt(m.precio)}</span></button>`).join(''):`<div class="empty">${menuReady?'El menú está vacío. Agrega platos en Caja → Menú y precios.':'Cargando el menú…'}</div>`;
+  const enCarro=id=>cart.filter(l=>String(l.id)===String(id)).reduce((s,l)=>s+l.cant,0);
+  const nota=cat==='Parrilla'?'<p class="catnote">Todos los platos de parrilla incluyen ensalada y una opción de papa (francesa o al vapor).</p>':'';
+  $('#items').innerHTML=its.length?nota+its.map(m=>{const n=enCarro(m.id);return `<div class="item ${n?'en':''}" data-id="${esc(m.id)}" role="button" tabindex="0" aria-label="${esc(m.nombre)}"><h3>${esc(m.nombre)}</h3>${m.gramaje?`<span class="gr">${esc(m.gramaje)}</span>`:''}<p>${esc(m.desc||'')}</p>
+    <div class="foot"><span class="pr">${fmt(m.precio)}</span><div class="qty"><button data-mq="-1" aria-label="Quitar un ${esc(m.nombre)}" ${n?'':'disabled'}>−</button><span>${n}</span><button data-mq="1" aria-label="Agregar un ${esc(m.nombre)}">+</button></div></div></div>`}).join(''):`<div class="empty">${menuReady?'El menú está vacío. Agrega platos en Caja → Menú y precios.':'Cargando el menú…'}</div>`;
 }
 $('#cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;renderMenu()});
-$('#items').addEventListener('click',e=>{const b=e.target.closest('.item');if(!b)return;const m=menu.find(x=>String(x.id)===b.dataset.id);if(!m)return;if(m.cat!=='Bebidas'||m.acomp||m.termino)opciones(m);else agregar(m,{cant:1})});
+const pideOpciones=m=>!!(m.acomp||m.termino);
+$('#items').addEventListener('click',e=>{const b=e.target.closest('.item');if(!b)return;const m=menu.find(x=>String(x.id)===b.dataset.id);if(!m)return;
+  const q=e.target.closest('[data-mq]');
+  if(q){if(q.dataset.mq==='1'){if(pideOpciones(m))opciones(m);else agregar(m,{cant:1})}
+    else{const i=cart.map(l=>String(l.id)).lastIndexOf(String(m.id));if(i>=0){cart[i].cant--;if(cart[i].cant<1)cart.splice(i,1);renderCart()}}
+    return}
+  if(m.cat!=='Bebidas'||pideOpciones(m))opciones(m);else agregar(m,{cant:1})});
+$('#items').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('item')){e.preventDefault();e.target.click()}});
 
 function opciones(m){
   const st={acomp:m.acomp?ACOMP[0]:'',termino:m.termino?TERM[0]:'',cant:1,nota:''};
@@ -360,6 +388,7 @@ function renderCart(){
   $('#lines').innerHTML=cart.length?cart.map((l,i)=>`<div class="line"><div><div class="n">${esc(l.nombre)}</div><div class="o">${esc([l.acomp,l.termino,l.nota].filter(Boolean).join(' · '))}</div><div class="o">${fmt(l.precio*l.cant)}</div></div>
   <div class="qty"><button data-i="${i}" data-d="-1" aria-label="Quitar uno">−</button><span>${l.cant}</span><button data-i="${i}" data-d="1" aria-label="Agregar uno">+</button></div></div>`).join(''):'<div class="empty">Toca un plato para agregarlo.</div>';
   $('#total').textContent=fmt(total());
+  if(vista()==='pedido'&&step==='menu')renderMenu();
   $('#irpagar').disabled=!cart.length||!menuReady||$('#nombre').value.trim().length<2;
   const vb=$('#vercart');vb.hidden=!cart.length||step!=='menu'||vista()!=='pedido';vb.textContent='Ver mi pedido · '+fmt(total());
 }
@@ -374,18 +403,18 @@ $('#volver').addEventListener('click',()=>{step='menu';renderPaso()});
 function renderPago(){
   $('#p-total').textContent=fmt(total());$('#p-code').textContent=code||'Te lo damos al enviar';
   $('#p-resumen').textContent=cart.map(l=>l.cant+' × '+l.nombre).join(', ');
+  const obs=$('#coment').value.trim();
+  $('#p-obs').innerHTML=obs?`<b>Observaciones:</b> ${esc(obs)}`:'<b>Observaciones:</b> ninguna. Si quieres indicar la hora de servir o de recoger, vuelve con <i>Cambiar el pedido</i> y escríbela.';
   for(const b of document.querySelectorAll('.methods button'))b.classList.toggle('on',b.dataset.m===metodo);
   $('#m-trans').hidden=metodo!=='transferencia';$('#m-efec').hidden=metodo!=='efectivo';
   const rows=[['Titular',cfg.titular],['NIT',cfg.nit],['Banco',cfg.banco],['Tipo',cfg.tipo],['Cuenta',cfg.numero],['Llave Bre-B',cfg.llave],['Nequi',cfg.nequi]];
   const filled=rows.filter(r=>r[1]);
   $('#acct').innerHTML=(filled.length>1?filled:rows.slice(0,5)).map(([k,v])=>`<dt>${k}</dt><dd>${v?esc(v)+(['Cuenta','Llave Bre-B','Nequi'].includes(k)?`<button class="cp" data-copy="${esc(v)}">Copiar</button>`:''):'<span class="blank">Falta llenar en Caja → Datos de pago</span>'}</dd>`).join('');
   if(cfg.qr){$('#qr').src=cfg.qr;$('#qr').hidden=false}else $('#qr').hidden=true;
-  $('#waNum').textContent=cfg.wa||'310 431 9697';
-  $('#enviar').disabled=!(metodo==='efectivo'||foto||$('#wa').checked);
+  $('#enviar').disabled=!(metodo==='efectivo'||foto);
 }
 $('#acct').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;navigator.clipboard?.writeText(b.dataset.copy.replace(/\s/g,'')).then(()=>{b.textContent='Copiado'},()=>{b.textContent='Cópialo a mano'})});
 $('.methods').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;metodo=b.dataset.m;renderPago()});
-$('#wa').addEventListener('change',renderPago);
 $('#foto').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;foto=f;const u=URL.createObjectURL(f);$('#photoPrev').src=u;$('#photoPrev').hidden=false;$('#photoTxt').textContent='Cambiar foto';renderPago()});
 
 async function reducir(file){try{const bmp=await createImageBitmap(file);const k=Math.min(1,1280/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.72))}catch(e){return file}}
@@ -425,7 +454,7 @@ function renderEspera(p){
   }
 }
 $('#s-espera').addEventListener('click',e=>{if(e.target.id==='sig')reiniciar()});
-function reiniciar(){clearTimeout(resetT);clearInterval(unsubMine);unsubMine=null;mineId=null;mineToken='';localStorage.removeItem('agro_pedido');cart=[];code='';foto=null;metodo='transferencia';$('#foto').value='';$('#photoPrev').hidden=true;$('#photoTxt').textContent='Subir pantallazo o foto del comprobante';$('#wa').checked=false;$('#nombre').value='';$('#coment').value='';step='menu';renderCart();renderPaso()}
+function reiniciar(){clearTimeout(resetT);clearInterval(unsubMine);unsubMine=null;mineId=null;mineToken='';localStorage.removeItem('agro_pedido');cart=[];code='';foto=null;metodo='transferencia';$('#foto').value='';$('#photoPrev').hidden=true;$('#photoTxt').textContent='Subir pantallazo o foto del comprobante';$('#nombre').value='';$('#coment').value='';step='menu';renderCart();renderPaso()}
 function renderPaso(){$('#vercart').hidden=true;$('#s-menu').hidden=step!=='menu';$('#s-pago').hidden=step!=='pago';$('#s-espera').hidden=step!=='espera';if(step==='pago')renderPago();scrollTo(0,0)}
 
 /* ---------- caja ---------- */
@@ -436,9 +465,11 @@ function renderCaja(){
   const pag=pedidos.filter(p=>p.turno&&p.estado!=='rechazado');
   const sum=m=>pag.filter(p=>p.medio===m).reduce((s,p)=>s+(p.total||0),0);
   $('#stats').innerHTML=`<div class="stat ${pend.length?'hot':''}"><b>${pend.length}</b><span>Por confirmar</span></div><div class="stat"><b>${pag.length}</b><span>Turnos dados hoy</span></div><div class="stat"><b>${esc(fmt(sum('transferencia')))}</b><span>Transferencias hoy</span></div><div class="stat"><b>${esc(fmt(sum('efectivo')))}</b><span>Efectivo hoy</span></div>`;
-  if(rol!=='admin'&&(ctab==='menu'||ctab==='datos'))ctab='pend';
-  for(const b of $('#ctabs').children){b.classList.toggle('on',b.dataset.t===ctab);b.hidden=rol!=='admin'&&(b.dataset.t==='menu'||b.dataset.t==='datos')}
-  for(const t of['pend','hoy','menu','datos'])$('#c-'+t).hidden=t!==ctab;
+  const SOLO_ADMIN=['menu','datos','liq'];
+  if(rol!=='admin'&&SOLO_ADMIN.includes(ctab))ctab='pend';
+  for(const b of $('#ctabs').children){b.classList.toggle('on',b.dataset.t===ctab);b.hidden=rol!=='admin'&&SOLO_ADMIN.includes(b.dataset.t)}
+  for(const t of['pend','hoy','disp','liq','menu','datos'])$('#c-'+t).hidden=t!==ctab;
+  if(ctab==='disp'&&!$('#disp-list').contains(document.activeElement))renderDisp();
   $('#c-pend').innerHTML=pend.length?`<div class="cards">${pend.map(p=>`<article class="oc"><header><span class="code">${esc(p.codigo)}</span><span class="note">${esc(hora(p.creado))}</span></header>
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:18px">${esc(p.nombre||'Sin nombre')}${p.llevar?' · para llevar':''}</b><b class="big" style="font-size:34px;color:var(--red)">${esc(fmt(p.total))}</b></div>
     ${lista(p)}
@@ -449,7 +480,34 @@ function renderCaja(){
   if(ctab==='menu'&&!medDirty&&!$('#medit').contains(document.activeElement))renderMed();
   if(ctab==='datos')renderDatos();
 }
-$('#ctabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ctab=b.dataset.t;renderCaja();if(ctab==='menu')renderMed()});
+$('#ctabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ctab=b.dataset.t;renderCaja();if(ctab==='menu')renderMed();if(ctab==='liq')cargarLiq()});
+
+/* platos disponibles (chef o administrador) */
+function renderDisp(){
+  const cats=[...new Set(menu.map(m=>m.cat))];
+  $('#disp-list').innerHTML=menu.length?cats.map(c=>`<div class="kpcat">${esc(c)}</div>`+menu.filter(m=>m.cat===c).map(m=>`<div class="kp ${m.activo?'':'off'}"><span class="kpn">${esc(m.nombre)}${m.activo?'':' · desactivado'}</span>
+    <button data-disp="${esc(m.id)}" data-v="${m.activo?'0':'1'}" class="${m.activo?'':'act'}">${m.activo?'Desactivar':'Activar'}</button></div>`).join('')).join(''):'<div class="empty">Cargando platos…</div>';
+}
+$('#disp-list').addEventListener('click',async e=>{const b=e.target.closest('[data-disp]');if(!b)return;b.disabled=true;
+  try{const m=await api('/staff/menu/'+b.dataset.disp+'/disponible',{method:'POST',staff:true,body:{activo:b.dataset.v==='1'}});
+    const i=menu.findIndex(x=>String(x.id)===String(m.id));if(i>=0)menu[i]={...menu[i],...m};renderDisp()}
+  catch(err){b.disabled=false;$('#estado').textContent=err.message}});
+
+/* liquidación diaria (administrador) */
+async function cargarLiq(){
+  const f=$('#liq-f');if(!f.value)f.value=hoy();
+  $('#liq-out').innerHTML='<div class="empty">Cargando…</div>';
+  try{const d=await api('/staff/liquidacion?fecha='+encodeURIComponent(f.value),{staff:true});
+    const pct=v=>d.ventas?Math.round(v*100/d.ventas)+'%':'—';
+    const medios=Object.entries(d.porMedio||{}).map(([k,v])=>`${esc(k)} ${esc(fmt(v))}`).join(' · ')||'—';
+    const falta=d.platos.filter(x=>x.sinCosto);
+    $('#liq-out').innerHTML=`<div class="stats"><div class="stat"><b>${esc(fmt(d.ventas))}</b><span>Ventas · ${d.pedidos} pedidos</span></div><div class="stat"><b>${esc(fmt(d.costo))}</b><span>Costo de la carne · ${pct(d.costo)}</span></div><div class="stat"><b>${esc(fmt(d.utilidad))}</b><span>Utilidad sobre la carne · ${pct(d.utilidad)}</span></div><div class="stat"><b>${d.rechazados}</b><span>Rechazados · ${d.pendientes} sin confirmar</span></div></div>
+    <p class="note">Por medio de pago: ${medios}</p>
+    ${falta.length?`<p class="err">Sin costo cargado: ${falta.map(x=>esc(x.plato)+' ('+x.sinCosto+')').join(', ')}. Su venta (${esc(fmt(d.ventaSinCosto))}) cuenta como utilidad completa. Pon el costo en Menú y precios.</p>`:''}
+    ${d.platos.length?`<div class="tbl"><table><thead><tr><th>Plato</th><th class="num">Und</th><th class="num">Venta</th><th class="num">Costo</th><th class="num">Utilidad</th><th class="num">Margen</th></tr></thead><tbody>${d.platos.map(x=>`<tr><td>${esc(x.plato)}</td><td class="num">${x.und}</td><td class="num">${esc(fmt(x.venta))}</td><td class="num">${x.sinCosto===x.und?'sin costo':esc(fmt(x.costo))}</td><td class="num ${x.utilidad<0?'neg':''}">${esc(fmt(x.utilidad))}</td><td class="num">${x.venta?Math.round(x.utilidad*100/x.venta)+'%':'—'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No hay pedidos pagados ese día.</div>'}`;
+  }catch(err){$('#liq-out').innerHTML=`<div class="err">${esc(err.message||'No se pudo cargar la liquidación.')}</div>`}
+}
+$('#liq-f').addEventListener('change',cargarLiq);
 
 async function cargarComp(id){if(compURL.has(id))return;compURL.set(id,'');
   try{const r=await fetch(API+'/staff/pedidos/'+id+'/comprobante',{headers:{Authorization:'Bearer '+tok}});if(!r.ok)throw 0;compURL.set(id,URL.createObjectURL(await r.blob()));if(vista()==='caja')renderCaja()}catch(e){compURL.delete(id)}}
@@ -472,7 +530,9 @@ function renderMed(){
   <input data-f="nombre" aria-label="Nombre" value="${esc(m.nombre)}">
   <select data-f="cat" aria-label="Categoría">${CATS.map(c=>`<option ${c===m.cat?'selected':''}>${c}</option>`).join('')}</select>
   <input data-f="precio" aria-label="Precio" inputmode="numeric" value="${esc(m.precio)}">
+  <input data-f="costo" aria-label="Costo" placeholder="Costo" inputmode="numeric" value="${esc(m.costo??'')}">
   <input data-f="desc" aria-label="Descripción" placeholder="Descripción corta" value="${esc(m.desc||'')}">
+  <input data-f="gramaje" aria-label="Gramaje" placeholder="Gramaje" value="${esc(m.gramaje||'')}">
   <button class="ghost" data-del="${esc(m.id)}">Borrar</button>
   <div class="opts"><label><input type="checkbox" data-f="activo" ${m.activo!==false?'checked':''}> Disponible hoy</label><label><input type="checkbox" data-f="acomp" ${m.acomp?'checked':''}> Pregunta acompañante</label><label><input type="checkbox" data-f="termino" ${m.termino?'checked':''}> Pregunta término</label></div></div>`).join(''):'<div class="empty">El menú está vacío. Usa Agregar plato.</div>';
 }

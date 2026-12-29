@@ -23,8 +23,7 @@ para el rol admin, y la API también las exige con `requireRole('admin')`.
    **nombre del cliente**, obligatorio (mínimo 2 letras; la API responde 400
    sin él), para que el chef lo llame cuando esté listo.
 2. Elige cómo paga: transferencia o Bre-B (ve los datos de la cuenta, sube el
-   pantallazo del comprobante o marca que lo manda por WhatsApp) o efectivo en
-   caja. Al enviar recibe un código corto (ej. H852).
+   pantallazo del comprobante) o efectivo en caja. Al enviar recibe un código corto (ej. H852).
 3. Caja ve el pedido en **Pagos por confirmar** con el comprobante, verifica
    en el banco y pulsa **Confirmar pago y dar turno** (o Rechazar).
 4. El turno sale de `pedidos_turnos` en la misma transacción: consecutivo por
@@ -90,6 +89,36 @@ desactivado sale del menú del cliente y la API rechaza pedidos que lo traigan.
 El celular del cliente vuelve a leer el menú cada minuto y quita del carrito
 lo que se desactivó. Precios, nombres y platos nuevos siguen siendo solo de
 administrador, en Caja → Menú y precios.
+
+## Liquidación diaria (Caja → Liquidación del día, solo administrador)
+
+Para el día elegido muestra las ventas de los pedidos pagados, el costo de la
+carne de cada plato y la utilidad sobre la carne, plato por plato y en total,
+con el margen y lo vendido por medio de pago. `GET /pedidos/api/staff/liquidacion?fecha=AAAA-MM-DD`.
+
+- El costo de cada plato está en `pedidos_menu.costo` (pesos por porción), se
+  edita en Caja → Menú y precios y solo lo ve el administrador. Los costos no
+  se guardan en este repositorio: se cargan en el servidor.
+- Cada línea del pedido guarda el costo del plato al pedirse, para que un
+  cambio de costo no altere días pasados. Ese dato nunca sale al cliente ni a
+  la caja. Pedidos anteriores a los costos usan el costo actual.
+- Los platos sin costo aparecen marcados; su venta cuenta como utilidad.
+- No descuenta papa, ensalada, gastos del local, nómina ni arriendo.
+
+## Ajustes del 29 de diciembre de 2026
+
+- Menú: cada plato tiene botones − y + con la cantidad que lleva el cliente;
+  en Parrilla el + abre la ventana de acompañante y término. Se muestra el
+  gramaje (`pedidos_menu.gramaje`) y un texto en Parrilla: incluyen ensalada y
+  una opción de papa.
+- Observaciones del pedido con sugerencia de hora de servir o de recoger; se
+  ven en la pantalla de pago antes de enviar.
+- Ya no se puede mandar el comprobante por WhatsApp: la transferencia exige la
+  foto del comprobante (la API responde 400 sin ella).
+- Caja → Platos disponibles: activar o desactivar platos, para el chef
+  (operador) o el administrador.
+- Menú: "Té" pasa a "Té limón", "Chorizo" a "Chorizo x 2"; nuevos
+  "Chorizo x 1", "Kola" y "Agua saborizada (Limón)".
 
 ## Aviso por correo de cada pedido nuevo
 

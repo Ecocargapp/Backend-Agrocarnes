@@ -30,6 +30,20 @@ entrega del día).
 - Migración: `021_lotes_vencimiento.sql` (tabla `lote_inventario`, columnas
   `fecha_empaque` y `fecha_vencimiento` en `compra_item`).
 
+## 2026.12.29.1 — Ajustes de la app de pedidos y liquidación diaria
+
+- Menú con botones − y + en cada plato, gramaje, texto de Parrilla (ensalada y
+  una opción de papa), Chorizo x 1 y x 2, Té limón, Kola y Agua saborizada de
+  limón.
+- Observaciones con hora de servir o recoger, visibles antes de enviar.
+- Se quita el envío del comprobante por WhatsApp.
+- Caja → Platos disponibles para chef y administrador.
+- Caja → Liquidación del día (administrador): ventas, costo de la carne y
+  utilidad por plato.
+- Por qué: pedido del administrador.
+- Migración 022: columnas `costo` y `gramaje` en `pedidos_menu` y ajustes del
+  menú por nombre. Los costos se cargan en el servidor, no en el repositorio.
+
 ## 2026.12.21.1 — Cocina puede desactivar platos
 
 - En Cocina, lista de platos con botón Desactivar / Activar, disponible para
