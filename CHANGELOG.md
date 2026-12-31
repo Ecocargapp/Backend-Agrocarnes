@@ -10,6 +10,9 @@ entrega del día).
 
 ---
 
+## 2026.12.31.2 — El buzón de facturas puede ser un correo de uso diario
+- El buzón pasa a ser unionavicolaagropollosas@gmail.com, porque Google no dejó crear la contraseña de aplicación del correo exclusivo. Solo se descargan los mensajes que traen ZIP, XML o un correo adjunto, y solo desde la primera fecha de inicio de las empresas. Sin migraciones.
+
 ## 2026.12.31.1 — La liquidación del día también para el chef
 - Caja → Liquidación del día aparece para el chef (operador), no solo para el administrador, y `GET /pedidos/api/staff/liquidacion` ya no exige el rol admin. Menú y precios y Datos de pago siguen siendo solo del administrador. Sin migraciones.
 

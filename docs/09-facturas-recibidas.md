@@ -1,6 +1,6 @@
 # Facturas recibidas por correo
 
-Los correos de las empresas reenvían las facturas electrónicas de proveedores a un buzón de Gmail exclusivo. El sistema lo revisa cada hora por IMAP, en modo de solo lectura (carpeta de entrada y Spam).
+El buzón es `unionavicolaagropollosas@gmail.com`: recibe directo las facturas de Agrocarnes y Restaurante, y los correos de Agro Franpabel y D'Monsa le reenvían las suyas con una regla de Outlook. El sistema lo revisa cada hora por IMAP, en modo de solo lectura (carpeta de entrada y Spam). Como es un correo de uso diario, solo descarga los mensajes con ZIP, XML o un correo adjunto que llegaron desde la primera fecha de inicio de las empresas; los demás no los abre ni los anota.
 
 1. **Lectura.** De cada correo se abren los adjuntos (ZIP, XML, correos reenviados). Del `AttachedDocument` sale la factura UBL 2.1 y la respuesta de validación de la DIAN. Se guardan el XML y el PDF originales.
 2. **Empresa.** Se asigna por el NIT del comprador (`empresa.nit_compras`), no por el correo al que llegó. Agrocarnes y Restaurante comparten NIT: el centro de costo se elige al aprobar.

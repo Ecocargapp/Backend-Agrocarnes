@@ -39,6 +39,23 @@ async function adjuntosDe(correo, nivel = 0) {
   return res;
 }
 
+// El buzón puede ser el correo normal de una empresa: solo se descargan los
+// mensajes que por su estructura pueden traer una factura; los demás no se abren
+// ni se anotan.
+export function puedeTraerFactura(parte, asunto = '') {
+  if (!parte) return true; // el servidor no dio la estructura: se abre
+  let pdf = false;
+  const mirar = (p) => {
+    const tipo = String(p.type || '').toLowerCase();
+    const nombre = String(p.dispositionParameters?.filename || p.parameters?.name || '').toLowerCase();
+    if (tipo === 'message/rfc822' || /zip|\/xml$/.test(tipo) || /\.(zip|xml)$/.test(nombre)) return true;
+    if (tipo === 'application/octet-stream' && !/\.\w{2,4}$/.test(nombre)) return true; // adjunto sin nombre claro
+    if (tipo === 'application/pdf' || nombre.endsWith('.pdf')) pdf = true;
+    return (p.childNodes || []).some(mirar);
+  };
+  return mirar(parte) || (pdf && /factura|;\s*\d{2}\s*;/i.test(asunto)); // factura solo en PDF: queda anotada
+}
+
 let enCurso = null;
 export function revisarBuzon() { enCurso ??= revisar().finally(() => { enCurso = null; }); return enCurso; }
 
@@ -54,12 +71,14 @@ async function revisar() {
     await c.connect();
     const carpetas = ['INBOX', ...(await c.list()).filter((m) => m.specialUse === '\\Junk').map((m) => m.path)];
     const posicion = { ...b.posicion };
+    // Lo que llegó antes de la primera fecha de inicio no se lee.
+    const { rows: [{ desde }] } = await pool.query('select min(facturas_desde) - 1 as desde from empresa where nit_compras is not null');
     for (const carpeta of carpetas) {
       const lock = await c.getMailboxLock(carpeta, { readOnly: true });
       try {
         const validez = String(c.mailbox.uidValidity);
         let ultimo = posicion[carpeta]?.uidvalidity === validez ? posicion[carpeta].uid : 0;
-        const uids = c.mailbox.exists ? (await c.search({ uid: `${ultimo + 1}:*` }, { uid: true }) || []).filter((u) => u > ultimo).sort((x, y) => x - y) : [];
+        const uids = c.mailbox.exists ? (await c.search({ uid: `${ultimo + 1}:*`, ...(desde && { since: new Date(desde) }) }, { uid: true }) || []).filter((u) => u > ultimo).sort((x, y) => x - y) : [];
         for (const uid of uids) {
           await procesar(c, uid, carpeta, res);
           ultimo = uid;
@@ -78,8 +97,8 @@ async function revisar() {
 }
 
 async function procesar(c, uid, carpeta, res) {
-  const cab = await c.fetchOne(String(uid), { size: true, envelope: true }, { uid: true });
-  if (!cab) return;
+  const cab = await c.fetchOne(String(uid), { size: true, envelope: true, bodyStructure: true }, { uid: true });
+  if (!cab || !puedeTraerFactura(cab.bodyStructure, cab.envelope?.subject)) return;
   res.correos++;
   const info = { de: cab.envelope?.from?.[0]?.address || '', asunto: cab.envelope?.subject || '', fecha: cab.envelope?.date || null };
   let motivo = null;
