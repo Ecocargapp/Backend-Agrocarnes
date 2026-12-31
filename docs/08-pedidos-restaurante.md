@@ -121,6 +121,12 @@ con el margen y lo vendido por medio de pago. `GET /pedidos/api/staff/liquidacio
   cambio de costo no altere días pasados. Ese dato nunca sale al cliente ni a
   la caja. Pedidos anteriores a los costos usan el costo actual.
 - Los platos sin costo aparecen marcados; su venta cuenta como utilidad.
+- Al confirmar el pago de un pedido, sus bebidas salen del inventario de
+  Agrocarnes con un ajuste de inventario (AJ) de motivo merma: al costo
+  promedio, contra costo de ventas (61359502). Si falta existencia se descuenta
+  lo que haya y el faltante queda en `pedidos.inventario_nota`; el pago nunca
+  falla por esto. Migración 029, `src/pedidos/inventario.js`.
+- `--plato "Nombre"` en `scripts/costos-pedidos-pasados.js` recalcula solo ese plato.
 - No descuenta papa, ensalada, gastos del local, nómina ni arriendo.
 
 ## Ajustes del 29 de diciembre de 2026

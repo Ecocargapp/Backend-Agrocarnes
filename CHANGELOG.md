@@ -10,6 +10,9 @@ entrega del día).
 
 ---
 
+## 2026.12.31.4 — Las bebidas pagadas en la app salen del inventario de Agrocarnes
+- Al confirmar el pago de un pedido, sus bebidas se descargan de la bodega de Agrocarnes con un ajuste de inventario (motivo merma, costo de ventas). Migración 029 y opción `--plato` en `scripts/costos-pedidos-pasados.js`.
+
 ## 2026.12.31.3 — El costo de las bebidas sale de la última compra en Agrocarnes
 - La liquidación del día costea cada bebida con su última compra vigente en Agrocarnes (costo unitario más IVA). Migración 028 y opción `--solo-bebidas` en `scripts/costos-pedidos-pasados.js`.
 

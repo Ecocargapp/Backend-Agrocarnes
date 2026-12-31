@@ -12,6 +12,7 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 import { enviarReporte, destinatarios } from '../pedidos/reporte.js';
 import { avisarPedidoNuevo } from '../pedidos/aviso.js';
 import { costosVigentes } from '../pedidos/costos.js';
+import { descargarBebidas } from '../pedidos/inventario.js';
 
 const CATS = ['Parrilla', 'Picadas', 'Adiciones', 'Bebidas'];
 const ACOMP = ['Papa francesa', 'Papa al vapor'];
@@ -214,6 +215,8 @@ router.use(express.static(WEB, { setHeaders: (res) => res.set('Cache-Control', '
         await c.query(`UPDATE pedidos SET estado=$2, ${COL_TIEMPO[nuevo]}=now() WHERE id=$1`, [p.id, nuevo]);
       }
       await c.query('COMMIT');
+      // Al confirmar el pago, las bebidas salen del inventario de Agrocarnes (nunca bloquea el pago).
+      if (nuevo === 'pagado') await descargarBebidas(p.id);
       const { rows: out } = await pool.query(
         `SELECT p.*, (c.pedido_id IS NOT NULL) AS tiene_comp FROM pedidos p LEFT JOIN pedidos_comprobantes c ON c.pedido_id=p.id WHERE p.id=$1`, [p.id]);
       res.json(pedidoCaja(out[0]));
