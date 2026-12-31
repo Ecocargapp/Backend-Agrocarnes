@@ -10,6 +10,9 @@ entrega del día).
 
 ---
 
+## 2026.12.31.1 — La liquidación del día también para el chef
+- Caja → Liquidación del día aparece para el chef (operador), no solo para el administrador, y `GET /pedidos/api/staff/liquidacion` ya no exige el rol admin. Menú y precios y Datos de pago siguen siendo solo del administrador. Sin migraciones.
+
 ## 2026.12.29.4 — Filtro por empresa en todas las pantallas
 - Las consultas aceptan el encabezado `X-Empresas` (ids separados por coma) y muestran solo esas empresas, siempre dentro de las que el usuario puede ver. No aplica al guardar.
 
