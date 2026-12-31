@@ -10,6 +10,9 @@ entrega del día).
 
 ---
 
+## 2026.12.31.3 — El costo de las bebidas sale de la última compra en Agrocarnes
+- La liquidación del día costea cada bebida con su última compra vigente en Agrocarnes (costo unitario más IVA). Migración 028 y opción `--solo-bebidas` en `scripts/costos-pedidos-pasados.js`.
+
 ## 2026.12.31.2 — El buzón de facturas puede ser un correo de uso diario
 - El buzón pasa a ser unionavicolaagropollosas@gmail.com, porque Google no dejó crear la contraseña de aplicación del correo exclusivo. Solo se descargan los mensajes que traen ZIP, XML o un correo adjunto, y solo desde la primera fecha de inicio de las empresas. Sin migraciones.
 
