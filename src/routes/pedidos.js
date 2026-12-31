@@ -275,7 +275,8 @@ router.use(express.static(WEB, { setHeaders: (res) => res.set('Cache-Control', '
   // Liquidación diaria (solo administrador): ventas, costo de los platos y utilidad bruta del día.
   // El costo de cada línea es el que tenía el plato al pedirlo; si el pedido es anterior a los costos,
   // se usa el costo actual del plato.
-  staff.get('/liquidacion', soloAdmin, async (req, res, next) => {
+  // Liquidación: la ven el administrador y el chef (operador).
+  staff.get('/liquidacion', async (req, res, next) => {
     try {
       const fecha = /^\d{4}-\d{2}-\d{2}$/.test(req.query.fecha || '') ? req.query.fecha : await hoy();
       const PAG = ['pagado', 'preparando', 'listo', 'entregado'];

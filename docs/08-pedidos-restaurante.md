@@ -90,7 +90,7 @@ El celular del cliente vuelve a leer el menú cada minuto y quita del carrito
 lo que se desactivó. Precios, nombres y platos nuevos siguen siendo solo de
 administrador, en Caja → Menú y precios.
 
-## Liquidación diaria (Caja → Liquidación del día, solo administrador)
+## Liquidación diaria (Caja → Liquidación del día, administrador y chef)
 
 Para el día elegido muestra las ventas de los pedidos pagados, el costo de la
 carne de cada plato y la utilidad sobre la carne, plato por plato y en total,
@@ -106,7 +106,9 @@ con el margen y lo vendido por medio de pago. `GET /pedidos/api/staff/liquidacio
     `src/pedidos/costos.js`.
   - **Costo fijo** (`pedidos_menu.costo`) para los platos sin regla; se edita
     en Caja → Menú y precios. Los valores no se guardan en este repositorio.
-- Solo el administrador ve los costos. La lectura de los cortes de Agrocarnes
+- La liquidación la ven el administrador y el chef (cualquier usuario con
+  acceso al Restaurante, como el operador). Los costos del menú, en Menú y
+  precios, siguen siendo solo del administrador. La lectura de los cortes de Agrocarnes
   se hace sin el filtro de empresa del usuario, solo para calcular el costo.
 - `node scripts/costos-pedidos-pasados.js [desde]` pone el costo vigente en
   los pedidos ya guardados; se corre una vez cuando cambia la forma de costear.

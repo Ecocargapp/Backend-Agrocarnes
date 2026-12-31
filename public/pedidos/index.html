@@ -465,7 +465,7 @@ function renderCaja(){
   const pag=pedidos.filter(p=>p.turno&&p.estado!=='rechazado');
   const sum=m=>pag.filter(p=>p.medio===m).reduce((s,p)=>s+(p.total||0),0);
   $('#stats').innerHTML=`<div class="stat ${pend.length?'hot':''}"><b>${pend.length}</b><span>Por confirmar</span></div><div class="stat"><b>${pag.length}</b><span>Turnos dados hoy</span></div><div class="stat"><b>${esc(fmt(sum('transferencia')))}</b><span>Transferencias hoy</span></div><div class="stat"><b>${esc(fmt(sum('efectivo')))}</b><span>Efectivo hoy</span></div>`;
-  const SOLO_ADMIN=['menu','datos','liq'];
+  const SOLO_ADMIN=['menu','datos'];
   if(rol!=='admin'&&SOLO_ADMIN.includes(ctab))ctab='pend';
   for(const b of $('#ctabs').children){b.classList.toggle('on',b.dataset.t===ctab);b.hidden=rol!=='admin'&&SOLO_ADMIN.includes(b.dataset.t)}
   for(const t of['pend','hoy','disp','liq','menu','datos'])$('#c-'+t).hidden=t!==ctab;
@@ -493,7 +493,7 @@ $('#disp-list').addEventListener('click',async e=>{const b=e.target.closest('[da
     const i=menu.findIndex(x=>String(x.id)===String(m.id));if(i>=0)menu[i]={...menu[i],...m};renderDisp()}
   catch(err){b.disabled=false;$('#estado').textContent=err.message}});
 
-/* liquidación diaria (administrador) */
+/* liquidación diaria (administrador y chef) */
 async function cargarLiq(){
   const f=$('#liq-f');if(!f.value)f.value=hoy();
   $('#liq-out').innerHTML='<div class="empty">Cargando…</div>';
