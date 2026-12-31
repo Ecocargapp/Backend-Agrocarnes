@@ -10,6 +10,12 @@ entrega del día).
 
 ---
 
+## 2026.12.31.2
+
+- Liquidación del día: las bebidas toman su costo de la última compra en
+  Agrocarnes (costo unitario más IVA). Migración 028 y opción `--solo-bebidas`
+  en `scripts/costos-pedidos-pasados.js`.
+
 ## 2026.12.31.1 — La liquidación del día también para el chef
 - Caja → Liquidación del día aparece para el chef (operador), no solo para el administrador, y `GET /pedidos/api/staff/liquidacion` ya no exige el rol admin. Menú y precios y Datos de pago siguen siendo solo del administrador. Sin migraciones.
 

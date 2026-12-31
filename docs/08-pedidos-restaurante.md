@@ -104,6 +104,10 @@ con el margen y lo vendido por medio de pago. `GET /pedidos/api/staff/liquidacio
     la punta de anca usa la estancia cuando hay y si no la económica, y la
     pechuga usa la amarilla cuando hay y si no la PECHUGA. Ver
     `src/pedidos/costos.js`.
+  - **Regla por compra** (`costo_regla.fuente = "compra"`, migración 028),
+    para las bebidas: el costo de la última compra vigente del producto en
+    Agrocarnes (costo unitario más su IVA, lo pagado por unidad) × cantidad.
+    Las compras anuladas y las líneas en 0 (bonificaciones) no cuentan.
   - **Costo fijo** (`pedidos_menu.costo`) para los platos sin regla; se edita
     en Caja → Menú y precios. Los valores no se guardan en este repositorio.
 - La liquidación la ven el administrador y el chef (cualquier usuario con
@@ -112,6 +116,7 @@ con el margen y lo vendido por medio de pago. `GET /pedidos/api/staff/liquidacio
   se hace sin el filtro de empresa del usuario, solo para calcular el costo.
 - `node scripts/costos-pedidos-pasados.js [desde]` pone el costo vigente en
   los pedidos ya guardados; se corre una vez cuando cambia la forma de costear.
+  Con `--solo-bebidas` cambia solo las bebidas y deja la carne como estaba.
 - Cada línea del pedido guarda el costo del plato al pedirse, para que un
   cambio de costo no altere días pasados. Ese dato nunca sale al cliente ni a
   la caja. Pedidos anteriores a los costos usan el costo actual.
